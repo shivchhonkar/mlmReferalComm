@@ -8,6 +8,7 @@ import { CircleCheck, LockKeyhole, Mail, Ticket, User, UserPlus } from "lucide-r
 import { useAppDispatch } from "@/store/hooks";
 import { setUserProfile } from "@/store/slices/userSlice";
 import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import { useNextPath } from "@/lib/nextPath";
 import { AuthError, AuthField, AuthShell, SubmitButton, authInputClass, authLinkClass } from "@/components/auth/AuthShell";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
@@ -32,6 +33,7 @@ const countryCodes = [
 export default function RegisterPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const nextPath = useNextPath();
 
   const [name, setName] = useState("");
   const [fullName, setFullName] = useState("");
@@ -240,7 +242,7 @@ export default function RegisterPage() {
         // ignore
       }
 
-      router.push(userRole === "admin" ? "/dashboard/admin" : "/dashboard");
+      router.push(nextPath ?? (userRole === "admin" ? "/dashboard/admin" : "/dashboard"));
       router.refresh();
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : String(err);
@@ -259,13 +261,13 @@ export default function RegisterPage() {
       footer={
         <p>
           Already have an account?{" "}
-          <Link prefetch={false} href="/login" className={authLinkClass}>
+          <Link prefetch={false} href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} className={authLinkClass}>
             Sign in
           </Link>
         </p>
       }
     >
-      <GoogleSignInButton referralCode={referralCode} dividerLabel="or register with email" />
+      <GoogleSignInButton redirectPath={nextPath ?? undefined} referralCode={referralCode} dividerLabel="or register with email" />
 
       <form className="space-y-5" onSubmit={onSubmit}>
         <AuthField

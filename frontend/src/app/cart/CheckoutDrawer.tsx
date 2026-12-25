@@ -2,20 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Loader2,
-  X,
-  User,
-  Phone,
-  Mail,
-  NotebookText,
-  ImagePlus,
-  Banknote,
-  Clock,
-  Wallet,
-  Copy,
-  Check,
-} from "lucide-react";
+import { Check, CircleCheck, Copy, ImagePlus, Loader2, Mail, Phone, Smartphone, User } from "lucide-react";
 
 import { formatINR } from "@/lib/format";
 import { apiFetch, readApiBody } from "@/lib/apiClient";
@@ -24,6 +11,12 @@ import { clearCart } from "@/store/slices/cartSlice";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { formatServiceBvLabel, isDynamicLinkPayment } from "@/lib/servicePayment";
 import type { CartItem } from "@/store/slices/cartSlice";
+import { buttonClass } from "@/app/_components/PageSections";
+import Sheet from "@/app/services/components/Sheet";
+import { AuthField } from "@/components/auth/AuthShell";
+
+const copyClass =
+  "relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-sky-300 bg-white px-4 text-sm font-semibold text-sky-700 transition hover:bg-sky-50";
 
 type CheckoutDrawerProps = {
   open: boolean;
@@ -97,7 +90,7 @@ export default function CheckoutDrawer({ open, onClose }: CheckoutDrawerProps) {
   });
 
   // Keep all payment methods available in code for future enablement.
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi" | "pay_later">("upi");
+  const [paymentMethod] = useState<"cash" | "upi" | "pay_later">("upi");
   const [paymentProofUrl, setPaymentProofUrl] = useState<string>("");
   const [proofUploading, setProofUploading] = useState(false);
   const [copiedField, setCopiedField] = useState<"upi" | "link" | null>(null);
@@ -285,419 +278,228 @@ export default function CheckoutDrawer({ open, onClose }: CheckoutDrawerProps) {
 
   if (!open) return null;
 
+  const showUpi = !isDynamicCheckout && !cartMixedPaymentTypes && paymentMethod === "upi";
+  const isPriceOnRequest = (item: CartItem) => isDynamicLinkPayment(item.paymentType) && !(item.price > 0);
+  const totalLabel =
+    items.some(isPriceOnRequest) && cart.totalAmount <= 0 ? "Price on request" : formatINR(cart.totalAmount);
+
+  const missing = [
+    form.fullName.trim().length < 2 && "your full name",
+    form.mobile.trim().length !== 10 && "a 10-digit mobile number",
+    showUpi && !paymentProofUrl && "your payment screenshot",
+  ].filter((m): m is string => Boolean(m));
+
   return (
-    <div className="fixed inset-0 z-50">
-      {/* Backdrop */}
-      <button
-        type="button"
-        aria-label="Close checkout"
-        onClick={() => !loading && onClose()}
-        className="absolute inset-0 bg-black/50 backdrop-blur-[1px] hover:cursor-pointer"
-      />
-
-      {/* Panel */}
-      <div className="absolute right-0 top-0 h-full w-full max-w-xl bg-white shadow-2xl">
-        {/* Header */}
-        <div className="border-b border-zinc-200 px-6 py-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="text-xl text-zinc-900">
-                  Checkout
-                </div>
-                {/* <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Services only • No shipping
-                </span> */}
-              </div>
-
-              <p className="mt-1 text-sm text-zinc-600">
-                {isDynamicCheckout
-                  ? "Admin will share a payment link after you place the order."
-                  : "Services only · UPI payment with screenshot verification."}
-              </p>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-bold text-zinc-700">
-                  {cart.totalQuantity} service{cart.totalQuantity !== 1 ? "s" : ""}
-                </span>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  Total: {formatINR(cart.totalAmount)}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => !loading && onClose()}
-              className="inline-flex h-10 w-10 hover:cursor-pointer items-center justify-center rounded-xl text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900 disabled:opacity-60 hover:cursor-pointer"
-              disabled={loading}
-              aria-label="Close"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="h-[calc(100%-92px)] overflow-y-auto px-6 py-6">
-          {/* Customer Details */}
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="text-sm  text-zinc-900">
-                Customer Details
-              </div>
-              {user?.email ? (
-                <span className="text-xs text-zinc-500">
-                  Logged in as{" "}
-                  <span className=" text-emerald-700">{user.email}</span>
-                </span>
-              ) : null}
-            </div>
-
-            <div className="mt-5 grid gap-4">
-              {/* Full name */}
-              <div>
-                <label className="text-xs text-zinc-600">
-                  Full Name *
-                </label>
-                <div className="mt-1 flex items-center gap-2 bg-white px-3 py-2.5 focus-within:border-emerald-400">
-                  <User className="h-4 w-4 text-zinc-400" />
-                  <input
-                    value={form.fullName}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, fullName: e.target.value }))
-                    }
-                    className="w-full bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
-                    placeholder="Enter your name"
-                  />
-                </div>
-              </div>
-
-              {/* Mobile */}
-              <div>
-                <label className="text-xs text-zinc-600">
-                  Mobile Number * (10 digits)
-                </label>
-                <div className="mt-1 flex items-center gap-2 bg-white px-3 py-2.5 focus-within:border-emerald-400">
-                  <Phone className="h-4 w-4 text-zinc-400" />
-                  <input
-                    inputMode="numeric"
-                    value={form.mobile}
-                    onChange={(e) =>
-                      setForm((s) => ({
-                        ...s,
-                        mobile: onlyDigits(e.target.value).slice(0, 10),
-                      }))
-                    }
-                    className="w-full bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
-                    placeholder="Enter your mobile number"
-                  />
-                </div>
-                <div className="mt-1 text-[11px] text-zinc-500">
-                  We'll contact you on this number if needed.
-                </div>
-              </div>
-
-              {/* Payment method */}
-            <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
-              <div className="text-sm font-semibold text-zinc-900">
-               Payment Method
-              </div>
-              {cartMixedPaymentTypes ? (
-                <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                  Your cart mixes fixed UPI and dynamic payment link services. Please checkout
-                  them in separate orders.
-                </div>
-              ) : isDynamicCheckout ? (
-                <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-                  <p className="font-medium">Dynamic payment link</p>
-                  <p className="mt-1 text-xs">
-                    After placing the order, our team will add a unique payment link (govt fee /
-                    variable amount). You can pay once the link appears in your orders.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                  Make payment via UPI and upload screenshot for verification.
-                </div>
-              )}
-              {/* <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("upi")}
-                  className={`flex flex-1 min-w-[100px] items-center gap-3 rounded-lg border px-4 py-3 text-left transition hover:cursor-pointer ${
-                    paymentMethod === "upi"
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-800"
-                      : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300"
-                  }`}
-                >
-                  <Wallet className="h-5 w-5 shrink-0" />
-                  <div>
-                    <span className="block font-medium text-zinc-900">UPI</span>
-                    <span className="block text-xs opacity-90">Upload screenshot · Review</span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className="flex flex-1 min-w-[100px] cursor-not-allowed items-center gap-3 rounded-lg border border-zinc-200 bg-zinc-100 px-4 py-3 text-left text-zinc-500 opacity-70 invisible"
-                  title="Cash payment will be enabled soon"
-                >
-                  <Banknote className="h-5 w-5 shrink-0" />
-                  <div>
-                    <span className="block font-medium">Cash</span>
-                    <span className="block text-xs opacity-90">Coming soon</span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className="flex flex-1 min-w-[100px] cursor-not-allowed items-center gap-3 rounded-lg border border-zinc-200 bg-zinc-100 px-4 py-3 text-left text-zinc-500 opacity-70 invisible"
-                  title="Pay later will be enabled soon"
-                >
-                  <Clock className="h-5 w-5 shrink-0" />
-                  <div>
-                    <span className="block font-medium">Pay later</span>
-                    <span className="block text-xs opacity-90">Coming soon</span>
-                  </div>
-                </button>
-              </div> */}
-
-              {/* UPI: mandatory screenshot upload (fixed_upi services only) */}
-              {!isDynamicCheckout && paymentMethod === "upi" && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-4">
-                  <label className="text-sm font-semibold text-amber-900">Scan & Pay via UPI</label>
-                  <p className="mt-1 text-xs text-amber-800">
-                    Scan this QR to pay exactly <span className="font-semibold">{formatINR(cart.totalAmount)}</span>.
-                  </p>
-                  <div className="mt-3 rounded-lg border border-amber-200 bg-white p-3">
-                    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-                      <img
-                        src={qrImageUrl}
-                        alt="UPI payment QR"
-                        className="h-32 w-32 rounded-lg border border-zinc-200 bg-white object-contain"
-                      />
-                      <div className="w-full min-w-0 space-y-2">
-                        <div className="rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
-                          UPI ID: <span className="font-semibold text-zinc-900">{effectiveUpiId}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => copyText(effectiveUpiId, "upi")}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                          >
-                            {copiedField === "upi" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            {copiedField === "upi" ? "Copied" : "Copy UPI ID"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => copyText(upiPayLink, "link")}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                          >
-                            {copiedField === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            {copiedField === "link" ? "Copied" : "Copy payment link"}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <label className="text-sm font-semibold text-amber-900">UPI Payment Screenshot *</label>
-                  <p className="mt-1 text-xs text-amber-800">Upload payment proof. Your order will be confirmed after admin verification.</p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-50 disabled:opacity-60">
-                      {proofUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-                      {paymentProofUrl ? "Change" : "Upload screenshot"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleProofUpload}
-                        className="hidden"
-                        disabled={proofUploading}
-                      />
-                    </label>
-                    {paymentProofUrl && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-emerald-700">✓ Uploaded</span>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentProofUrl("")}
-                          className="text-xs text-slate-600 underline hover:text-red-600"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {!paymentProofUrl && (
-                    <p className="mt-2 text-xs text-amber-700">Screenshot is required to place order with UPI.</p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Email */}
-              <div>
-                <label className="text-xs text-zinc-600">
-                  Email (optional)
-                </label>
-                <div className="mt-1 flex items-center gap-2 bg-white px-3 py-2.5 focus-within:border-emerald-400">
-                  <Mail className="h-4 w-4 text-zinc-400" />
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, email: e.target.value }))
-                    }
-                    className="w-full bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
-                    placeholder="Enter your email"
-                  />
-                </div>
-              </div>
-
-              {/* Address */}
-              {/* <div>
-                <label className="text-xs font-semibold text-zinc-600">
-                  Address (optional)
-                </label>
-                <div className="mt-1 bg-white p-3 focus-within:border-emerald-400">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-zinc-400" />
-                    <span className="text-xs font-bold text-zinc-500">
-                      Service location or notes
-                    </span>
-                  </div>
-                  <textarea
-                    value={form.address}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, address: e.target.value }))
-                    }
-                    className="mt-2 w-full resize-none bg-transparent text-sm font-semibold text-zinc-900 outline-none placeholder:text-zinc-400"
-                    rows={3}
-                    placeholder="House/Street/City"
-                  />
-                </div>
-              </div> */}
-
-              {/* Notes */}
-              <div>
-                <label className="text-xs text-zinc-600">
-                  Notes (optional)
-                </label>
-                <div className="mt-1 bg-white p-3 focus-within:border-emerald-400">
-                  <div className="flex items-center gap-2">
-                    <NotebookText className="h-4 w-4 text-zinc-400" />
-                    <span className="text-xs text-zinc-500">
-                      Any additional instructions
-                    </span>
-                  </div>
-                  <textarea
-                    value={form.notes}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, notes: e.target.value }))
-                    }
-                    className="mt-2 w-full resize-none bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
-                    rows={2}
-                    placeholder="Timing, call before visit, etc."
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Items Summary */}
-          <div className="mt-5 rounded-lg border border-zinc-200 bg-zinc-50 p-6">
-            <div className="flex items-center justify-between">
-              <div className="text-sm  text-zinc-900">
-                Order Summary
-              </div>
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-zinc-700 shadow-sm">
-                {cart.totalQuantity} items
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {items.map((i) => (
-                <div key={i.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm  text-zinc-900">
-                        {i.name}
-                      </div>
-                      <div className="mt-0.5 text-xs font-semibold text-zinc-500">
-                        Qty: {i.quantity} •{" "}
-                        {isDynamicLinkPayment(i.paymentType) && (!i.price || i.price <= 0)
-                          ? "Price on request"
-                          : formatINR(i.price)}{" "}
-                        • {formatServiceBvLabel(i)}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-sm  text-zinc-900">
-                      {formatINR(i.price * i.quantity)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4">
-              <div className="text-sm font-semibold text-zinc-600">Total</div>
-              <div className="text-lg  text-zinc-900">
-                {formatINR(cart.totalAmount)}
-              </div>
-            </div>
-
-            {/* <div className="mt-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3">
-              {/* <p className="text-xs font-semibold text-zinc-700">
-                Commission is distributed by BV: Level 1 → 5%, Level 2 → 2.5%, Level 3 → 1.25%, Level 4 → 0.625%, Level 5+ → 50% of previous.
-              </p> 
-            </div> */}
-          </div>
-
-          {/* Spacer so sticky footer doesn’t cover content */}
-          <div className="h-24" />
-        </div>
-
-        {/* Sticky Footer Actions */}
-        <div className="absolute bottom-0 left-0 right-0 border-t border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur">
-          <div className="grid gap-3 sm:grid-cols-2">
+    <Sheet
+      title="Checkout"
+      onClose={() => !loading && onClose()}
+      className="sm:max-w-2xl"
+      footer={
+        <>
+          {!canSubmit && missing.length > 0 && (
+            <p className="mb-3 text-sm text-[#1c2f5c]" role="status">
+              <span className="font-semibold text-[#071c4d]">Still needed:</span> {missing.join(", ")}
+            </p>
+          )}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               disabled={loading}
-              onClick={() => !loading && onClose()}
-              className="w-full rounded-2xl border border-zinc-200 bg-white px-6 py-3 text-sm  text-zinc-800 shadow-sm transition hover:bg-zinc-50 disabled:opacity-60 hover:cursor-pointer"
+              onClick={onClose}
+              className={`cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 max-sm:hidden! ${buttonClass("outline")}`}
             >
               Cancel
             </button>
-
             <button
               type="button"
               disabled={!canSubmit || loading}
               onClick={placeOrder}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-sm  text-white shadow-lg transition hover:from-emerald-700 hover:to-teal-700 disabled:cursor-not-allowed disabled:opacity-60 hover:cursor-pointer"
+              className={`flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${buttonClass("success")}`}
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Placing Order...
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Placing Order...
                 </>
               ) : (
                 "Place Order"
               )}
             </button>
           </div>
+        </>
+      }
+    >
+      <div className="space-y-8 text-sm text-[#1c2f5c]">
+        <section className="rounded-2xl bg-sky-50 p-4 sm:p-5">
+          <h3 className="text-base! font-bold! text-[#071c4d]!">Order Summary</h3>
+          <ul className="mt-3 space-y-3">
+            {items.map((i) => (
+              <li key={i.id} className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[#071c4d] [overflow-wrap:anywhere]">{i.name}</div>
+                  <div className="mt-0.5 text-xs">
+                    Qty: {i.quantity} • {isPriceOnRequest(i) ? "Price on request" : `${formatINR(i.price)} each`} •{" "}
+                    {formatServiceBvLabel(i)}
+                  </div>
+                </div>
+                {!isPriceOnRequest(i) && (
+                  <div className="shrink-0 font-semibold text-[#071c4d]">{formatINR(i.price * i.quantity)}</div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-sky-200 pt-3 text-[#071c4d]">
+            <span className="font-semibold">Total</span>
+            <span className="text-lg font-bold">{totalLabel}</span>
+          </div>
+        </section>
 
-          {!canSubmit ? (
-            <div className="mt-2 text-[11px] font-semibold text-zinc-500">
-              {!paymentProofUrl
-                ? "Required: Upload UPI payment screenshot to proceed."
-                : "Required: Full Name (min 2 chars) and 10-digit Mobile."}
+        <section>
+          <h3 className="text-base! font-bold! text-[#071c4d]!">1. Your details</h3>
+          {user?.email && (
+            <p className="mt-1 text-xs [overflow-wrap:anywhere]">
+              Logged in as <span className="font-semibold">{user.email}</span>
+            </p>
+          )}
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            <AuthField
+              id="checkoutName"
+              label="Full Name *"
+              Icon={User}
+              value={form.fullName}
+              onChange={(e) => setForm((s) => ({ ...s, fullName: e.target.value }))}
+              autoComplete="name"
+              placeholder="Enter your name"
+              required
+            />
+            <AuthField
+              id="checkoutMobile"
+              label="Mobile Number *"
+              Icon={Phone}
+              type="tel"
+              inputMode="numeric"
+              value={form.mobile}
+              onChange={(e) => setForm((s) => ({ ...s, mobile: onlyDigits(e.target.value).slice(0, 10) }))}
+              autoComplete="tel-national"
+              placeholder="10-digit number"
+              hint="We'll contact you on this number if needed."
+              required
+            />
+            <div className="sm:col-span-2">
+              <AuthField
+                id="checkoutEmail"
+                label={<>Email <span className="font-normal">(optional)</span></>}
+                Icon={Mail}
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm((s) => ({ ...s, email: e.target.value }))}
+                autoComplete="email"
+                placeholder="Enter your email"
+              />
             </div>
-          ) : null}
-        </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="checkoutNotes" className="mb-1.5 block font-semibold text-[#071c4d]">
+                Notes <span className="font-normal">(optional)</span>
+              </label>
+              <textarea
+                id="checkoutNotes"
+                value={form.notes}
+                onChange={(e) => setForm((s) => ({ ...s, notes: e.target.value }))}
+                rows={2}
+                className="resize-none rounded-xl! border-sky-200! text-base! text-[#071c4d] placeholder:text-slate-500 focus:border-sky-600! sm:text-sm!"
+                placeholder="Timing, call before visit, etc."
+              />
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="text-base! font-bold! text-[#071c4d]!">2. Payment</h3>
+          {cartMixedPaymentTypes && (
+            <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+              Your cart mixes fixed UPI and dynamic payment link services. Please checkout them in separate orders.
+            </p>
+          )}
+          {isDynamicCheckout && (
+            <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-4">
+              <p className="font-semibold text-[#071c4d]">Nothing to pay now</p>
+              <p className="mt-1">
+                After placing the order, our team will add a unique payment link (govt fee / variable amount). You can
+                pay once the link appears in your orders.
+              </p>
+            </div>
+          )}
+
+          {showUpi && (
+            <div className="mt-3 space-y-5 rounded-2xl border border-sky-200 p-4 sm:p-5">
+              <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrImageUrl}
+                  alt="UPI payment QR"
+                  className="h-44 w-44 shrink-0 rounded-xl border border-sky-100 bg-white object-contain p-2"
+                />
+                <div className="w-full min-w-0 space-y-3">
+                  <p>
+                    <span className="block font-semibold text-[#071c4d]">Pay {formatINR(cart.totalAmount)} by UPI</span>
+                    Scan the QR code with any UPI app, or pay to this UPI ID:
+                  </p>
+                  <p className="rounded-lg bg-sky-50 px-3 py-2.5 font-semibold text-[#071c4d] [overflow-wrap:anywhere]">
+                    {effectiveUpiId}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {/* A phone can't scan its own screen */}
+                    <a href={upiPayLink} className={`w-full sm:hidden! ${buttonClass("primary")}`}>
+                      <Smartphone className="h-4 w-4" aria-hidden="true" /> Open UPI app
+                    </a>
+                    <button type="button" onClick={() => copyText(effectiveUpiId, "upi")} className={copyClass}>
+                      {copiedField === "upi" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      {copiedField === "upi" ? "Copied" : "Copy UPI ID"}
+                    </button>
+                    <button type="button" onClick={() => copyText(upiPayLink, "link")} className={copyClass}>
+                      {copiedField === "link" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      {copiedField === "link" ? "Copied" : "Copy payment link"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-sky-100 pt-5">
+                <p className="font-semibold text-[#071c4d]">UPI Payment Screenshot *</p>
+                <p className="mt-1">Upload payment proof. Your order will be confirmed after admin verification.</p>
+                {paymentProofUrl && (
+                  <p className="mt-3 flex items-center gap-2 font-semibold text-emerald-700" role="status">
+                    <CircleCheck className="h-5 w-5" aria-hidden="true" /> Screenshot uploaded
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <label
+                    className={`${proofUploading ? "cursor-wait opacity-60" : "cursor-pointer"} ${copyClass} focus-within:ring-2 focus-within:ring-sky-600`}
+                  >
+                    {proofUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                    {proofUploading ? "Uploading..." : paymentProofUrl ? "Change" : "Upload screenshot"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProofUpload}
+                      className="sr-only"
+                      disabled={proofUploading}
+                    />
+                  </label>
+                  {paymentProofUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentProofUrl("")}
+                      className="min-h-11 cursor-pointer px-2 font-semibold hover:text-red-700 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
-    </div>
+    </Sheet>
   );
 }

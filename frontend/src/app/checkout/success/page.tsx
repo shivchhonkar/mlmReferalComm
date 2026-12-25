@@ -1,5 +1,20 @@
-import { CheckCircle2, Package, Receipt } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, Check } from "lucide-react";
+import { buttonClass, cardClass } from "@/app/_components/PageSections";
+import CopyOrderId from "./CopyOrderId";
+
+// Checkout currently offers UPI and payment-link orders only. Add steps here if cash or pay-later is enabled.
+const upiSteps = [
+  { title: "Order placed", desc: "We have received your order and payment screenshot." },
+  { title: "Payment review", desc: "Our team checks your UPI payment proof." },
+  { title: "Order confirmed", desc: "Your order status updates once the payment is verified." },
+];
+
+const paymentLinkSteps = [
+  { title: "Order placed", desc: "We have received your order. There is nothing to pay yet." },
+  { title: "Payment link added", desc: "Our team adds a unique payment link for this order (govt fee / variable amount)." },
+  { title: "You pay", desc: "Pay once the link appears on your orders page." },
+];
 
 export default async function CheckoutSuccessPage({
   searchParams,
@@ -11,62 +26,76 @@ export default async function CheckoutSuccessPage({
     payment?: string;
   };
   const orderId = typeof params.orderId === "string" ? params.orderId : undefined;
-  const isDynamic = params.payment === "dynamic";
+  const steps = params.payment === "dynamic" ? paymentLinkSteps : upiSteps;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="h-1 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-
-      <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-14">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="h-1 w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-          <div className="p-8 text-center sm:p-10">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
-              <CheckCircle2 className="h-9 w-9 text-emerald-600" />
-            </div>
-            <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Order placed
+    <div className="bg-gradient-to-br from-sky-50 via-sky-100 to-sky-200">
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-14">
+        <div className={`p-5 sm:p-10 ${cardClass}`}>
+          <div className="text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white ring-8 ring-emerald-100">
+              <Check className="h-8 w-8" strokeWidth={3} aria-hidden="true" />
+            </span>
+            <h1 className="mt-6 text-3xl! font-bold! text-[#071c4d]!">
+              Order <span className="text-emerald-600">placed</span>
             </h1>
-            {isDynamic ? (
-              <p className="mt-2 text-slate-600">
-                Your order is confirmed. Our team will add a unique payment link for this order
-                (govt fee / variable amount). Check your orders page — you can pay once the link
-                appears.
-              </p>
-            ) : (
-              <p className="mt-2 text-slate-600">
-                Your service order has been created. Cash orders are confirmed; UPI orders require
-                payment proof review; pay-later orders will be updated when payment is received.
-              </p>
-            )}
+            <p className="mt-2 text-[#1c2f5c]">Thank you! Here is what happens next.</p>
+          </div>
 
-            {orderId ? (
-              <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <Receipt className="h-5 w-5 text-slate-500" />
-                <span className="text-sm font-semibold text-slate-800">
-                  Order ID: <span className="font-mono text-emerald-700">{orderId}</span>
-                </span>
+          {orderId && (
+            <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-sky-100 bg-sky-50 py-2 pl-4 pr-2">
+              <div className="min-w-0">
+                <div className="text-xs text-[#1c2f5c]">Order ID</div>
+                <div className="font-mono text-sm font-semibold text-[#071c4d] [overflow-wrap:anywhere]">{orderId}</div>
               </div>
-            ) : null}
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link
-                href="/dashboard/orders"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
-              >
-                <Receipt className="h-4 w-4" />
-                View orders
-              </Link>
-              <Link
-                href="/services"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-              >
-                <Package className="h-4 w-4" />
-                Browse services
-              </Link>
+              <CopyOrderId orderId={orderId} />
             </div>
+          )}
+
+          <ol className="mt-8">
+            {steps.map(({ title, desc }, i) => (
+              <li key={title} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < steps.length - 1 && (
+                  <span className="absolute bottom-0 left-4 top-8 w-0.5 -translate-x-1/2 bg-sky-200" aria-hidden="true" />
+                )}
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    i === 0 ? "bg-emerald-600 text-white" : "border-2 border-sky-300 bg-white text-sky-700"
+                  }`}
+                >
+                  {i === 0 ? (
+                    <>
+                      <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                      <span className="sr-only">Done</span>
+                    </>
+                  ) : (
+                    i + 1
+                  )}
+                </span>
+                <div className="pt-1">
+                  <div className="font-semibold text-[#071c4d]">{title}</div>
+                  <p className="mt-0.5 text-sm leading-relaxed text-[#1c2f5c]">{desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/dashboard/orders" className={`sm:flex-1 ${buttonClass("success")}`}>
+              View orders <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/services" className={`sm:flex-1 ${buttonClass("outline")}`}>
+              Browse services
+            </Link>
           </div>
         </div>
+
+        <p className="mt-5 text-center text-sm text-[#1c2f5c]">
+          Questions about your order?{" "}
+          <Link prefetch={false} href="/contact" className="font-semibold text-sky-700 hover:underline">
+            Contact us
+          </Link>
+        </p>
       </div>
     </div>
   );

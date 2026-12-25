@@ -9,6 +9,8 @@ import { Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 const publicPages = [
   "/about",
   "/services",
+  "/cart",
+  "/checkout",
   "/contact",
   "/business-opportunity",
   "/login",

@@ -8,12 +8,14 @@ import { useAppDispatch } from "@/store/hooks";
 import { setUserProfile } from "@/store/slices/userSlice";
 import { LockKeyhole, Mail } from "lucide-react";
 import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import { useNextPath } from "@/lib/nextPath";
 import { AuthError, AuthField, AuthShell, SubmitButton, authLinkClass } from "@/components/auth/AuthShell";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 export default function LoginPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const nextPath = useNextPath();
 
   const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -94,9 +96,9 @@ export default function LoginPage() {
         // ignore
       }
 
-      // Redirect based on role - admin roles go to admin panel, others to dashboard
+      // Go back to the page that sent the user here, otherwise redirect based on role - admin roles go to admin panel, others to dashboard
       const isAdminRole = ["super_admin", "admin", "moderator"].includes(userRole);
-      router.push(isAdminRole ? "/dashboard/admin" : "/dashboard");
+      router.push(nextPath ?? (isAdminRole ? "/dashboard/admin" : "/dashboard"));
       router.refresh();
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : String(err);
@@ -116,7 +118,7 @@ export default function LoginPage() {
         <>
           <p>
             Don&apos;t have an account?{" "}
-            <Link prefetch={false} href="/register" className={authLinkClass}>
+            <Link prefetch={false} href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"} className={authLinkClass}>
               Create one now
             </Link>
           </p>
@@ -128,7 +130,7 @@ export default function LoginPage() {
         </>
       }
     >
-      <GoogleSignInButton dividerLabel="or sign in with email or phone" />
+      <GoogleSignInButton redirectPath={nextPath ?? undefined} dividerLabel="or sign in with email or phone" />
 
       <form className="space-y-5" onSubmit={onSubmit}>
         <AuthField
