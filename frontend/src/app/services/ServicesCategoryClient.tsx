@@ -1,40 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  Package,
-  Search,
-  Star,
-  TrendingUp,
-  Filter,
-  ChevronDown,
-  IndianRupee,
-  Calendar,
-  X,
-  ShoppingCart,
-} from "lucide-react";
+import Link from "next/link";
+import { Package, Search, SlidersHorizontal, X } from "lucide-react";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch } from "@/store/hooks";
 import { setServices, type Service } from "@/store/slices/serviceSlice";
 import { setCategories, type Category } from "@/store/slices/categorySlice";
-import ServicesGrid from "@/app/services/components/ServicesGrid";
-import {
-  addItem,
-  getConflictingCartItem,
-  singleServiceCartMessage,
-} from "@/store/slices/cartSlice";
-import { showWarningToast } from "@/lib/toast";
-import { formatServiceBvLabel, isDynamicLinkPayment } from "@/lib/servicePayment";
+import { buttonClass, cardClass } from "@/app/_components/PageSections";
+import { formatINR } from "@/lib/format";
+import ServiceDetails from "./components/ServiceDetails";
+import ServiceFilters, { type FilterValues, type Subcategory } from "./components/ServiceFilters";
+import ServicesGrid from "./components/ServicesGrid";
+import Sheet from "./components/Sheet";
 
-type Subcategory = {
-  _id: string;
-  name: string;
-  slug: string;
-  code: string;
-  categoryId: string | { _id: string; name: string; code: string };
-  sortOrder?: number;
-  createdAt?: string;
-};
+const noFilters: FilterValues = { category: "", subcategory: "", priceMin: "", priceMax: "" };
+
+const sortOptions = [
+  { value: "featured", label: "Featured" },
+  { value: "price-low", label: "Price: Low to High" },
+  { value: "price-high", label: "Price: High to Low" },
+  { value: "rating", label: "Highest Rated" },
+  { value: "date-new", label: "Newest First" },
+  { value: "date-old", label: "Oldest First" },
+] as const;
+
+type SortBy = (typeof sortOptions)[number]["value"];
 
 function getServiceCategoryId(service: Service): string {
   const raw = (service as any).categoryId;
@@ -52,54 +43,53 @@ function normalizeText(value: unknown): string {
   return String(value ?? "").trim().toLowerCase();
 }
 
+const getCategoryId = (sub: Subcategory) =>
+  typeof sub.categoryId === "object" ? sub.categoryId?._id : sub.categoryId;
+
+const pluralize = (n: number) => `${n} ${n === 1 ? "service" : "services"}`;
+
 export default function ServicesCategoryClient({
   services,
   categories,
   subcategories = [],
+  isSingleService = false,
 }: {
   services: Service[];
   categories: Category[];
   subcategories?: Subcategory[];
+  /** True when the page was opened from a link to one service (?serviceId=) */
+  isSingleService?: boolean;
 }) {
   const dispatch = useAppDispatch();
-  const cart = useAppSelector((s) => s.cart);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
-  const [priceMin, setPriceMin] = useState<string>("");
-  const [priceMax, setPriceMax] = useState<string>("");
-  const [sortBy, setSortBy] = useState<
-    "featured" | "price-low" | "price-high" | "rating" | "date-new" | "date-old"
-  >("featured");
-  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<FilterValues>(noFilters);
+  const [sortBy, setSortBy] = useState<SortBy>("featured");
+  const [showSidebar, setShowSidebar] = useState(true);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+
+  const { category: selectedCategory, subcategory: selectedSubcategory, priceMin, priceMax } = filters;
+  const updateFilters = (patch: Partial<FilterValues>) => setFilters((prev) => ({ ...prev, ...patch }));
 
   useEffect(() => {
     dispatch(setServices(services));
     dispatch(setCategories(categories));
   }, [dispatch, services, categories]);
 
-  const getCategoryId = (sub: Subcategory) =>
-    typeof sub.categoryId === "object" ? sub.categoryId?._id : sub.categoryId;
+  const subcategoriesForCategory = useMemo(
+    () => (selectedCategory ? subcategories.filter((s) => getCategoryId(s) === selectedCategory) : []),
+    [subcategories, selectedCategory]
+  );
 
-  const subcategoriesForCategory = useMemo(() => {
-    if (!selectedCategory) return [];
-    return subcategories.filter((s) => getCategoryId(s) === selectedCategory);
-  }, [subcategories, selectedCategory]);
-
-  useEffect(() => {
-    if (selectedSubcategory) {
-      const sub = subcategories.find((s) => s._id === selectedSubcategory);
-      if (sub && getCategoryId(sub) !== selectedCategory) setSelectedCategory(getCategoryId(sub) ?? "");
+  const countByCategory = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const service of services) {
+      const id = getServiceCategoryId(service);
+      counts[id] = (counts[id] ?? 0) + 1;
     }
-  }, [selectedSubcategory, subcategories, selectedCategory]);
-
-  useEffect(() => {
-    if (selectedCategory && !subcategoriesForCategory.some((s) => s._id === selectedSubcategory)) {
-      setSelectedSubcategory("");
-    }
-  }, [selectedCategory, selectedSubcategory, subcategoriesForCategory]);
+    return counts;
+  }, [services]);
 
   const filteredServices = useMemo(() => {
     let result = services;
@@ -107,17 +97,12 @@ export default function ServicesCategoryClient({
     const q = searchTerm.trim().toLowerCase();
     if (q) {
       result = result.filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          (s as any).shortDescription?.toLowerCase().includes(q)
+        (s) => s.name.toLowerCase().includes(q) || s.shortDescription?.toLowerCase().includes(q)
       );
     }
 
-    const catId = selectedSubcategory
-      ? getCategoryId(subcategories.find((s) => s._id === selectedSubcategory)!) ?? selectedCategory
-      : selectedCategory || null;
-    if (catId) {
-      result = result.filter((s) => getServiceCategoryId(s) === catId);
+    if (selectedCategory) {
+      result = result.filter((s) => getServiceCategoryId(s) === selectedCategory);
     }
 
     if (selectedSubcategory) {
@@ -190,91 +175,31 @@ export default function ServicesCategoryClient({
             (Boolean((b as any).isFeatured) ? 1 : 0) - (Boolean((a as any).isFeatured) ? 1 : 0)
         );
     }
-  }, [
-    services,
-    searchTerm,
-    selectedCategory,
-    selectedSubcategory,
-    subcategories,
-    priceMin,
-    priceMax,
-    sortBy,
-  ]);
+  }, [services, searchTerm, selectedCategory, selectedSubcategory, subcategories, priceMin, priceMax, sortBy]);
 
-  const activeCategory = useMemo(
-    () => categories.find((c) => c._id === selectedCategory),
-    [categories, selectedCategory]
-  );
-
-  const servicesByCategory = useMemo(() => {
-    const catId = selectedSubcategory
-      ? getCategoryId(subcategories.find((s) => s._id === selectedSubcategory)!) ?? selectedCategory
-      : selectedCategory || null;
-
-    if (catId) {
-      const cat = categories.find((c) => c._id === catId) ?? {
-        _id: catId,
-        name: "Services",
-        slug: "",
-        code: "",
-        isActive: true,
-        sortOrder: 0,
-        createdAt: "",
-        updatedAt: "",
-      };
-      return [{ category: cat, services: filteredServices }];
-    }
+  // Browse by category by default; searching, filtering or sorting gives one flat list
+  // so results stay in the order the visitor asked for.
+  const sections = useMemo(() => {
+    const isBrowsing =
+      !searchTerm.trim() && !selectedCategory && sortBy === "featured" && categories.length > 0;
+    if (!isBrowsing) return [{ id: "results", name: "", services: filteredServices }];
 
     const categoryIds = new Set(categories.map((c) => c._id));
-    const uncategorized = filteredServices.filter((s) => {
-      const cid = getServiceCategoryId(s);
-      if (!cid) return true;
-      return !categoryIds.has(cid); // Include orphaned (categoryId not in categories)
-    });
-    const categorized = categories.map((category) => ({
-      category,
-      services: filteredServices.filter((s) => getServiceCategoryId(s) === category._id),
-    }));
-
     return [
+      ...categories.map((c) => ({
+        id: c._id,
+        name: c.name,
+        services: filteredServices.filter((s) => getServiceCategoryId(s) === c._id),
+      })),
       {
-        category: {
-          _id: "uncategorized",
-          name: "All Services",
-          code: "OTHER",
-          slug: "other",
-          isActive: true,
-          sortOrder: 999,
-          createdAt: "",
-          updatedAt: "",
-        } as any,
-        services: uncategorized,
+        id: "uncategorized",
+        name: "Other Services",
+        // Includes services whose category no longer exists
+        services: filteredServices.filter((s) => !categoryIds.has(getServiceCategoryId(s))),
       },
-      ...categorized,
-    ];
-  }, [
-    selectedCategory,
-    selectedSubcategory,
-    subcategories,
-    categories,
-    filteredServices,
-  ]);
+    ].filter((section) => section.services.length > 0);
+  }, [searchTerm, selectedCategory, sortBy, categories, filteredServices]);
 
-  const activeFilterCount =
-    (selectedCategory ? 1 : 0) +
-    (selectedSubcategory ? 1 : 0) +
-    (priceMin !== "" ? 1 : 0) +
-    (priceMax !== "" ? 1 : 0);
-
-  const clearFilters = () => {
-    setSelectedCategory("");
-    setSelectedSubcategory("");
-    setPriceMin("");
-    setPriceMax("");
-  };
-
-  const totalCount = services.length;
-  const totalCategories = categories.length;
   const getCategoryName = (service: Service) => {
     const raw = (service as any).categoryId;
     if (typeof raw === "object" && raw?.name) return String(raw.name);
@@ -301,426 +226,262 @@ export default function ServicesCategoryClient({
     return "—";
   };
 
+  const priceLabel = () => {
+    if (priceMin && priceMax) return `${formatINR(Number(priceMin))} – ${formatINR(Number(priceMax))}`;
+    return priceMin ? `From ${formatINR(Number(priceMin))}` : `Up to ${formatINR(Number(priceMax))}`;
+  };
+
+  // Active filters, each removable on its own
+  const chips = [
+    selectedCategory && {
+      label: categories.find((c) => c._id === selectedCategory)?.name ?? "Category",
+      clear: () => updateFilters({ category: "", subcategory: "" }),
+    },
+    selectedSubcategory && {
+      label: subcategories.find((s) => s._id === selectedSubcategory)?.name ?? "Subcategory",
+      clear: () => updateFilters({ subcategory: "" }),
+    },
+    (priceMin || priceMax) && {
+      label: priceLabel(),
+      clear: () => updateFilters({ priceMin: "", priceMax: "" }),
+    },
+  ].filter((chip) => !!chip);
+
+  const hasSearch = searchTerm.trim() !== "";
+  const clearAll = () => {
+    setFilters(noFilters);
+    setSearchTerm("");
+  };
+
+  const filterCountBadge = chips.length > 0 && (
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-xs font-bold text-white">
+      {chips.length}
+    </span>
+  );
+
+  const filterFields = (
+    <ServiceFilters
+      values={filters}
+      onChange={updateFilters}
+      categories={categories}
+      subcategories={subcategoriesForCategory}
+      countByCategory={countByCategory}
+      totalCount={services.length}
+    />
+  );
+
   return (
-    <div className="space-y-8">
-      {/* Hero + Stats */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 px-6 py-8 sm:px-8 sm:py-10">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Services Marketplace
-          </h1>
-          <p className="mt-2 max-w-2xl text-emerald-50/95 text-sm sm:text-base">
-            Browse services to generate <span className="font-semibold text-white">Business Volume (BV)</span> and grow your referral income.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-4">
-            <div className="flex items-center gap-3 rounded-xl bg-white/15 backdrop-blur px-4 py-3">
-              <Package className="h-8 w-8 text-white" />
-              <div>
-                <p className="text-2xl font-bold text-white">{totalCount}</p>
-                <p className="text-xs font-medium text-emerald-100">Total services</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl bg-white/15 backdrop-blur px-4 py-3">
-              <TrendingUp className="h-8 w-8 text-white" />
-              <div>
-                <p className="text-2xl font-bold text-white">{totalCategories}</p>
-                <p className="text-xs font-medium text-emerald-100">Categories</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl bg-white/15 backdrop-blur px-4 py-3">
-              <Star className="h-8 w-8 text-white" />
-              <div>
-                <p className="text-2xl font-bold text-white">{filteredServices.length}</p>
-                <p className="text-xs font-medium text-emerald-100">
-                  {activeFilterCount > 0 ? "Matching filters" : "Showing"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter toggle (mobile + desktop) */}
-      <button
-        type="button"
-        onClick={() => setShowFilters(!showFilters)}
-        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+    <div className="lg:flex lg:items-start lg:gap-8">
+      {/* Desktop filters */}
+      <aside
+        id="service-filters"
+        aria-label="Filters"
+        className={`sticky top-20 hidden max-h-[calc(100dvh-6rem)] w-72 shrink-0 overflow-y-auto p-5 ${
+          showSidebar ? "lg:block" : ""
+        } ${cardClass}`}
       >
-        <Filter className="h-4 w-4" />
-        {showFilters ? "Hide filters" : "Show filters"}
-        <ChevronDown
-          className={`h-4 w-4 transition-transform ${showFilters ? "rotate-180" : ""}`}
-          aria-hidden
-        />
-        {activeFilterCount > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
-            {activeFilterCount}
-          </span>
-        )}
-      </button>
-
-      {/* Layout: sidebar + main */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Left sidebar - Filters (collapsible on all screen sizes) */}
-        <aside
-          className={`w-full shrink-0 lg:sticky lg:top-6 lg:w-50 ${showFilters ? "" : "hidden"}`}
-        >
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-emerald-600" />
-                <h2 className="text-sm font-semibold text-slate-900">Filters</h2>
-              </div>
+        <div className="mb-5 flex min-h-8 items-center justify-between">
+          <h2 className="flex items-center gap-2 text-lg! font-bold! text-[#071c4d]!">
+            <SlidersHorizontal className="h-5 w-5 text-sky-600" aria-hidden="true" /> Filters
+          </h2>
+          <div className="flex items-center gap-2">
+            {chips.length > 0 && (
               <button
                 type="button"
-                onClick={() => setShowFilters(false)}
-                className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Close filters"
+                onClick={() => setFilters(noFilters)}
+                className="cursor-pointer text-sm font-semibold text-sky-700 hover:underline"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowSidebar(false)}
+              className="-mr-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#1c2f5c] transition hover:bg-sky-50"
+              aria-label="Hide filters"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        {filterFields}
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {isSingleService && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sky-100 px-5 py-3 text-sm text-[#1c2f5c]">
+            <span>You&apos;re viewing a service shared with you.</span>
+            <Link prefetch={false} href="/services" className="font-semibold text-sky-700 hover:underline">
+              View all services
+            </Link>
+          </div>
+        )}
+
+        {/* Toolbar */}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setShowSidebar((v) => !v)}
+            aria-expanded={showSidebar}
+            aria-controls="service-filters"
+            className="hidden h-12 cursor-pointer items-center gap-2 rounded-xl border border-sky-200 bg-white px-5 text-sm font-semibold text-[#071c4d] transition hover:bg-sky-50 lg:inline-flex"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-sky-600" aria-hidden="true" />
+            {showSidebar ? "Hide filters" : "Show filters"}
+            {filterCountBadge}
+          </button>
+
+          <div className="relative w-full sm:w-auto sm:flex-1">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-600"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              role="searchbox"
+              enterKeyHint="search"
+              aria-label="Search services"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search services..."
+              className="h-12 rounded-xl! border-sky-200! pl-12! pr-12! text-base! text-[#071c4d] sm:text-sm!"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-0 top-0 flex h-12 w-12 cursor-pointer items-center justify-center text-slate-500 hover:text-[#071c4d]"
+                aria-label="Clear search"
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
-            <div className="space-y-2.5 pt-2.5">
-              {/* Search */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Search</label>
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Name or description..."
-                    className="w-full rounded-lg border border-slate-200 py-1.5 !pl-8 pr-3 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Category */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Category</label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => {
-                    setSelectedCategory(e.target.value);
-                    setSelectedSubcategory("");
-                  }}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 pr-7 pl-2.5 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  <option value="">All Categories</option>
-                  {categories.map((cat) => (
-                    <option key={cat._id} value={cat._id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Subcategory */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Subcategory</label>
-                <select
-                  value={selectedSubcategory}
-                  onChange={(e) => setSelectedSubcategory(e.target.value)}
-                  disabled={!selectedCategory || subcategoriesForCategory.length === 0}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 pr-7 pl-2.5 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-50 disabled:text-slate-400"
-                >
-                  <option value="">All</option>
-                  {subcategoriesForCategory.map((sub) => (
-                    <option key={sub._id} value={sub._id}>
-                      {sub.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Price Min */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Min Price (₹)</label>
-                <div className="relative">
-                  <IndianRupee className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="number"
-                    min={0}
-                    step="100"
-                    value={priceMin}
-                    onChange={(e) => setPriceMin(e.target.value)}
-                    placeholder="0"
-                    className="w-full rounded-lg border border-slate-200 py-1.5 !pl-8 pr-3 text-xs text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Price Max */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Max Price (₹)</label>
-                <div className="relative">
-                  <IndianRupee className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="number"
-                    min={0}
-                    step="100"
-                    value={priceMax}
-                    onChange={(e) => setPriceMax(e.target.value)}
-                    placeholder="Any"
-                    className="w-full rounded-lg border border-slate-200 py-1.5 !pl-8 pr-3 text-xs text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Sort */}
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">Sort by</label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 pr-7 pl-2.5 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price-low">Price: Low → High</option>
-                  <option value="price-high">Price: High → Low</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="date-new">Newest First</option>
-                  <option value="date-old">Oldest First</option>
-                </select>
-              </div>
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
-            <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-              {filteredServices.length} of {totalCount} services
-            </p>
+            )}
           </div>
-        </aside>
 
-        {/* Main content - Services */}
-        <div className="min-w-0 flex-1 space-y-8">
-        {servicesByCategory.map(({ category, services: categoryServices }) => {
-          if (!selectedCategory && categoryServices.length === 0) return null;
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters(true)}
+            aria-haspopup="dialog"
+            className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-5 text-sm font-semibold text-[#071c4d] transition hover:bg-sky-50 sm:flex-none lg:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-sky-600" aria-hidden="true" />
+            Filters
+            {filterCountBadge}
+          </button>
 
-          return (
-            <section key={category._id} className="space-y-5">
-              {!selectedCategory ? (
-                <div className="flex items-end justify-between gap-4">
-                  <h2 className="text-lg font-bold text-slate-900">{category.name}</h2>
-                  <span className="text-sm text-slate-500">{categoryServices.length} services</span>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-                  <h2 className="text-lg font-semibold text-slate-900">{category.name}</h2>
-                  <span className="text-sm font-medium text-emerald-600">
-                    {categoryServices.length} services
-                  </span>
-                </div>
-              )}
+          <select
+            aria-label="Sort services"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            className="h-12 w-auto! min-w-0 flex-1 cursor-pointer rounded-xl! border-sky-200! py-0! text-sm font-semibold text-[#071c4d] sm:flex-none"
+          >
+            {sortOptions.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
 
-              {categoryServices.length > 0 ? (
-                <ServicesGrid
-                  services={categoryServices.map((s) => ({
-                    ...s,
-                    categoryName: getCategoryName(s),
-                    subcategoryName: getSubcategoryName(s),
-                  }))}
-                  onSelectService={setSelectedService}
-                />
-              ) : (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100">
-                    <Package className="h-8 w-8 text-slate-400" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">No services found</h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Try adjusting your filters or search terms.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                  >
-                    Clear filters
-                  </button>
-                </div>
-              )}
-            </section>
-          );
-        })}
-
-        {filteredServices.length === 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100">
-              <Package className="h-8 w-8 text-slate-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">No Services Found</h3>
-            <p className="mt-1 mx-auto max-w-md text-sm text-slate-500">
-              {searchTerm.trim()
-                ? "Try adjusting your search or filters."
-                : "Check back soon for new services."}
-            </p>
+        {/* Result count + active filters */}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <p className="mr-2 text-sm text-[#1c2f5c]" aria-live="polite">
+            {filteredServices.length === services.length
+              ? pluralize(services.length)
+              : `Showing ${filteredServices.length} of ${pluralize(services.length)}`}
+          </p>
+          {chips.map(({ label, clear }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={clear}
+              aria-label={`Remove filter: ${label}`}
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-sky-100 px-3 text-sm font-medium text-sky-800 transition hover:bg-sky-200"
+            >
+              {label} <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ))}
+          {chips.length + (hasSearch ? 1 : 0) > 1 && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={clearAll}
+              className="min-h-9 cursor-pointer px-2 text-sm font-semibold text-sky-700 hover:underline"
             >
-              Clear filters
+              Clear all
             </button>
+          )}
+        </div>
+
+        {/* Results */}
+        {filteredServices.length > 0 ? (
+          <div className="mt-6 space-y-10">
+            {sections.map((section) => (
+              <section key={section.id}>
+                {section.name && (
+                  <div className="mb-4 flex items-baseline justify-between gap-4">
+                    <h2 className="text-xl! font-bold! text-[#071c4d]!">{section.name}</h2>
+                    <span className="shrink-0 text-sm text-[#1c2f5c]">{pluralize(section.services.length)}</span>
+                  </div>
+                )}
+                <ServicesGrid
+                  services={section.services}
+                  onSelectService={setSelectedService}
+                  wide={!showSidebar}
+                />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className={`mt-6 px-6 py-14 text-center ${cardClass}`}>
+            <Package className="mx-auto h-12 w-12 text-sky-300" aria-hidden="true" />
+            <h2 className="mt-4 text-lg! font-bold! text-[#071c4d]!">No services found</h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-[#1c2f5c]">
+              {hasSearch || chips.length > 0
+                ? "Try a different search, or remove some filters."
+                : "Check back soon for new services."}
+            </p>
+            {(hasSearch || chips.length > 0) && (
+              <button type="button" onClick={clearAll} className={`mt-5 cursor-pointer ${buttonClass("primary")}`}>
+                Clear search and filters
+              </button>
+            )}
           </div>
         )}
-        </div>
       </div>
-      
-      {/* Service details modal */}
-      {selectedService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">{selectedService.name}</h2>
-                {(selectedService as any).shortDescription && (
-                  <p className="mt-1 text-sm text-slate-600">
-                    {(selectedService as any).shortDescription}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const conflict = getConflictingCartItem(cart.items, selectedService._id);
-                    if (conflict) {
-                      showWarningToast(singleServiceCartMessage(conflict.name));
-                      return;
-                    }
-                    dispatch(
-                      addItem({
-                        id: selectedService._id,
-                        name: selectedService.name,
-                        price: selectedService.price,
-                        businessVolume: selectedService.businessVolume,
-                        bvPercentage: selectedService.bvPercentage,
-                        quantity: 1,
-                        paymentType: selectedService.paymentType,
-                        fixedUpiId: selectedService.fixedUpiId,
-                      })
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 hover:cursor-pointer"
-                >
-                  <ShoppingCart className="h-3.5 w-3.5" />
-                  Add to cart
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedService(null)}
-                  className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 hover:cursor-pointer"
-                  aria-label="Close details"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
 
-            <div className="grid flex-1 gap-6 border-b border-slate-100 px-6 py-5 md:grid-cols-[minmax(0,1.4fr),minmax(0,1fr)] overflow-y-auto">
-              <div className="space-y-4">
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                  <div className="relative aspect-[4/3]">
-                    {selectedService.image &&
-                    !selectedService.image.includes("default-service") &&
-                    !selectedService.image.includes("no-image") ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={selectedService.image}
-                        alt={selectedService.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-400">
-                        <Package className="h-10 w-10" />
-                        <span className="text-xs font-medium">No image</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {(selectedService as any).description && (
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-slate-900">Description</h3>
-                    <p className="text-sm leading-relaxed text-slate-700">
-                      {(selectedService as any).description}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Pricing
-                  </div>
-                  <div className="mt-2 flex items-end gap-2">
-                    <div className="flex items-center gap-1 text-2xl font-bold text-slate-900">
-                      <IndianRupee className="h-4 w-4" />
-                      <span>{(selectedService.price ?? 0).toLocaleString("en-IN")}</span>
-                    </div>
-                    {(selectedService as any).originalPrice && (
-                      <div className="text-sm text-slate-400 line-through">
-                        <IndianRupee className="mr-1 inline h-3 w-3" />
-                        {(selectedService as any).originalPrice.toLocaleString("en-IN")}
-                      </div>
-                    )}
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600">
-                    Business Volume (BV):{" "}
-                    <span className="font-semibold text-emerald-700">
-                      {formatServiceBvLabel(selectedService)}
-                    </span>
-                    {isDynamicLinkPayment(selectedService.paymentType) ? (
-                      <span className="block text-[11px] text-slate-500">
-                        Calculated from final order price when payment is confirmed.
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-
-                <div className="space-y-2 text-sm text-slate-700">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Status</span>
-                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                      {selectedService.status ?? "active"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Category</span>
-                    <span className="text-xs font-medium text-slate-800">
-                      {
-                        (categories.find(
-                          (c) => c._id === ((selectedService as any).categoryId as string)
-                        )?.name ?? "—")
-                      }
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 px-6 py-4">
+      {showMobileFilters && (
+        <Sheet
+          title="Filters"
+          onClose={() => setShowMobileFilters(false)}
+          footer={
+            <div className="flex gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedService(null)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 hover:cursor-pointer"
+                onClick={() => setFilters(noFilters)}
+                disabled={chips.length === 0}
+                className={`cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${buttonClass("outline")}`}
               >
-                Close
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters(false)}
+                className={`flex-1 cursor-pointer ${buttonClass("primary")}`}
+              >
+                Show {pluralize(filteredServices.length)}
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          {filterFields}
+        </Sheet>
+      )}
+
+      {selectedService && (
+        <ServiceDetails
+          service={selectedService}
+          categoryName={getCategoryName(selectedService)}
+          subcategoryName={getSubcategoryName(selectedService)}
+          onClose={() => setSelectedService(null)}
+        />
       )}
     </div>
   );

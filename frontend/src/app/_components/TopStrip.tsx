@@ -50,6 +50,20 @@ function AnnouncementMarquee({ text }: { readonly text: string }) {
   );
 }
 
+function Announcement({ text }: { readonly text: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 text-xs text-white">
+      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20">
+        <Megaphone className="h-3 w-3" />
+      </span>
+      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-white/80">
+        Announcement
+      </span>
+      <AnnouncementMarquee text={text} />
+    </div>
+  );
+}
+
 type TopStripProps = {
   readonly phone?: string;
   readonly whatsappNumber?: string;
@@ -122,6 +136,21 @@ export default function TopStrip({
     }).format(now);
   }, [now, timeZone]);
 
+  // The full date is too long to fit beside the phone number on phones
+  const formattedShort = useMemo(
+    () =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "2-digit",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        timeZone,
+      }).format(now),
+    [now, timeZone],
+  );
+
   const activeNotification = useMemo(() => {
     if (!notification.isActive) return "";
     const msg = notification.message.trim();
@@ -135,18 +164,18 @@ export default function TopStrip({
   return (
     <div className="w-full text-white">
       {/* Brand strip */}
-      <div className="bg-gradient-to-r from-emerald-600 to-sky-600">
+      <div className="bg-[#071c4d]">
         <div className="mx-auto max-w-7xl px-4 lg:px-6">
           <div className="flex h-10 items-center justify-between gap-4">
             {/* Left: Phone + WhatsApp */}
-            <div className="flex items-center gap-3 text-sm">
+            <div className="flex min-w-0 flex-1 items-center gap-3 text-sm">
              <a
                 href={`tel:${phone.replaceAll(/\s+/g, "")}`}
-                className="inline-flex items-center gap-2 text-sm font-semibold hover:underline underline-offset-4"
+                className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4"
                 aria-label="Call phone number"
               >
                 <Phone className="h-3 w-3" />
-                <span className="text-xs sm:text-sm">{phone}</span>
+                <span className="whitespace-nowrap text-[11px] sm:text-sm">{phone}</span>
               </a>
 
 
@@ -164,20 +193,14 @@ export default function TopStrip({
               ) : null}
 
               {activeNotification ? (
-                <div className="hidden min-w-0 max-w-[min(520px,42vw)] flex-1 items-center gap-2 rounded-full border border-white/25 bg-black/15 px-3 py-1 text-xs text-white/95 md:inline-flex">
-                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20">
-                    <Megaphone className="h-3 w-3" />
-                  </span>
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-white/80">
-                    Announcement
-                  </span>
-                  <AnnouncementMarquee text={activeNotification} />
+                <div className="hidden min-w-0 max-w-[560px] flex-1 rounded-full border border-white/25 bg-white/10 px-3 py-1 lg:block">
+                  <Announcement text={activeNotification} />
                 </div>
               ) : null}
             </div>
 
             {/* Right: Social + Date Time */}
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               {/* Social icons */}
               <div className="hidden md:flex items-center gap-1">
                 {facebookUrl !== "#" && (
@@ -203,12 +226,23 @@ export default function TopStrip({
               </div>
 
               {/* Date time */}
-              <div className="text-xs sm:text-sm whitespace-nowrap font-semibold opacity-95" suppressHydrationWarning>
-                {mounted ? formatted : '\u00A0'}
+              <div className="text-[11px] sm:text-sm whitespace-nowrap font-semibold opacity-95" suppressHydrationWarning>
+                {mounted ? (
+                  <>
+                    <span className="sm:hidden">{formattedShort}</span>
+                    <span className="hidden sm:inline">{formatted}</span>
+                  </>
+                ) : '\u00A0'}
               </div>
             </div>
           </div>
 
+          {/* Phones and tablets: announcement gets its own full-width row */}
+          {activeNotification ? (
+            <div className="border-t border-white/15 py-1.5 lg:hidden">
+              <Announcement text={activeNotification} />
+            </div>
+          ) : null}
         </div>
       </div>
       {/* subtle separator */}

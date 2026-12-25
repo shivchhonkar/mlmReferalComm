@@ -1,4 +1,5 @@
 import { apiUrl } from "@/lib/apiClient";
+import { PageHero } from "@/app/_components/PageSections";
 import ServicesCategoryClient from "@/app/services/ServicesCategoryClient";
 import { headers } from "next/headers";
 import type { Service } from "@/store/slices/serviceSlice";
@@ -97,13 +98,25 @@ export default async function ServicesPage({
     : services;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="h-1 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <div className="min-h-screen bg-sky-50/60">
+      <PageHero
+        title="Services"
+        highlight="Marketplace"
+        description={
+          <>
+            Browse services to generate{" "}
+            <strong className="font-semibold text-[#071c4d]">Business Volume (BV)</strong> and grow your
+            referral income.
+          </>
+        }
+        crumbs={[{ label: "Services" }]}
+      />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <ServicesCategoryClient
           services={filteredServices}
           categories={categories}
           subcategories={subcategories}
+          isSingleService={Boolean(selectedServiceId)}
         />
       </div>
     </div>

@@ -4,11 +4,13 @@ import type { Service } from "@/store/slices/serviceSlice";
 interface ServicesGridProps {
   services: Service[];
   onSelectService?: (service: Service) => void;
+  /** Use the full page width (no filter sidebar next to the grid) */
+  wide?: boolean;
 }
 
-export default function ServicesGrid({ services, onSelectService }: ServicesGridProps) {
+export default function ServicesGrid({ services, onSelectService, wide = false }: ServicesGridProps) {
   return (
-    <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className={`grid gap-5 grid-cols-1 sm:grid-cols-2 ${wide ? "lg:grid-cols-3 xl:grid-cols-4" : "xl:grid-cols-3"}`}>
       {services.map((service) => (
         <ServiceCard
           key={service._id}

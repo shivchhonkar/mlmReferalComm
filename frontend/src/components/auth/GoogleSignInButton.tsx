@@ -2,7 +2,7 @@
 
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signInWithGoogle } from "@/lib/googleAuth";
 import { apiFetch, readApiBody } from "@/lib/apiClient";
 import { useAppDispatch } from "@/store/hooks";
@@ -12,15 +12,31 @@ import { showErrorToast } from "@/lib/toast";
 type GoogleSignInButtonProps = {
   redirectPath?: string;
   referralCode?: string;
+  /** Text for the "or" line below the button; hidden along with the button when Google is not set up */
+  dividerLabel?: string;
 };
 
 export default function GoogleSignInButton({
   redirectPath = "/dashboard",
   referralCode = "",
+  dividerLabel,
 }: GoogleSignInButtonProps) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const [busy, setBusy] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  // Google draws its button at a fixed pixel width, so fit it to the card (its limits are 200 to 400)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.min(400, Math.max(200, Math.floor(entry.contentRect.width)))),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const clientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "").trim();
   if (!clientId) {
@@ -78,18 +94,27 @@ export default function GoogleSignInButton({
 
   return (
     <div className={`w-full ${busy ? "pointer-events-none opacity-60" : ""}`}>
-      <div className="flex justify-center [&>div]:w-full [&>div]:flex [&>div]:justify-center">
-        <GoogleLogin
-          onSuccess={handleSuccess}
-          onError={() => showErrorToast("Google sign-in failed. Please try again.")}
-          useOneTap={false}
-          theme="outline"
-          size="large"
-          text="continue_with"
-          shape="rectangular"
-          width="360"
-        />
+      <div ref={containerRef} className="flex min-h-11 justify-center">
+        {width > 0 && (
+          <GoogleLogin
+            onSuccess={handleSuccess}
+            onError={() => showErrorToast("Google sign-in failed. Please try again.")}
+            useOneTap={false}
+            theme="outline"
+            size="large"
+            text="continue_with"
+            shape="rectangular"
+            width={String(width)}
+          />
+        )}
       </div>
+      {dividerLabel && (
+        <div className="my-5 flex items-center gap-3 text-xs font-medium text-[#1c2f5c]">
+          <span className="h-px flex-1 bg-sky-200" />
+          {dividerLabel}
+          <span className="h-px flex-1 bg-sky-200" />
+        </div>
+      )}
     </div>
   );
 }

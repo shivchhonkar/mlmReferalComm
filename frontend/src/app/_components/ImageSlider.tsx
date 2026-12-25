@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, Users, Clock, Zap, Network, Shield } from "lucide-react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Image from "next/image";
 import { apiFetch } from "@/lib/apiClient";
 
@@ -20,15 +20,16 @@ interface ImageSliderProps {
   readonly showControls?: boolean;
   readonly showIndicators?: boolean;
   readonly externalUpdate?: number; // Trigger to show success message
+  readonly fallback?: ReactNode; // Shown when there are no slides to display
 }
 
 export default function ImageSlider({
-  className = "",
+  className = "w-full h-full",
   autoPlay = true,
   interval = 5000,
   showControls = true,
   showIndicators = true,
-  externalUpdate,
+  fallback = null,
 }: ImageSliderProps) {
   const [slides, setSlides] = useState<SliderImage[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,101 +86,15 @@ export default function ImageSlider({
 
   if (isLoading) {
     return (
-      <div className={`relative w-full h-full bg-gray-200 animate-pulse ${className}`}>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-gray-700">Loading slides... ({slides.length} found)</div>
-        </div>
+      <div className={`relative bg-sky-100 animate-pulse ${className}`}>
+        <span className="sr-only">Loading</span>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className={`relative w-full h-full bg-gray-200 ${className}`}>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-red-500 text-center px-4">
-            <div className="font-semibold">Error loading slides</div>
-            <div className="text-sm mt-1">{error}</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (slides.length === 0) {
-    return (
-      <div className={`relative w-full h-full overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 ${className}`}>
-
-        {/* PURE BLUE OVERLAY (NO DARK) */}
-        <div className="absolute inset-0 bg-gradient-to-t from-blue-700/40 via-blue-600/20 to-transparent" />
-
-        {/* Decorative blue glows */}
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-[28rem] h-[28rem] bg-blue-500/20 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/4 w-64 h-64 bg-white/5 rounded-full blur-2xl" />
-
-        <div className="relative z-10 flex items-center justify-center h-full px-6">
-          <div className="text-center max-w-4xl">
-
-            {/* Heading */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl  text-white mb-4 sm:mb-6 leading-tight tracking-tight">
-              <span className="bg-gradient-to-r from-white via-blue-100 to-white bg-clip-text text-transparent">
-                Build Smarter Networks. Scale Without Limits.
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-blue-100 text-sm sm:text-base md:text-lg lg:text-xl max-w-3xl mx-auto leading-relaxed font-normal px-2 sm:px-0">
-              A modern infrastructure platform designed for scalable growth,
-              real-time performance tracking, and automated distribution.
-            </p>
-
-            {/* Trust indicators */}
-            <div className="mt-6 sm:mt-10 flex flex-wrap justify-center gap-6 sm:gap-12">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="p-2 sm:p-3 bg-blue-500/20 rounded-xl border border-white/20">
-                  <Users className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-100" />
-                </div>
-                <div>
-                  <div className="text-lg sm:text-2xl font-bold text-white">10,000+</div>
-                  <div className="text-xs sm:text-sm text-blue-200">Active Users</div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="p-2 sm:p-3 bg-blue-500/20 rounded-xl border border-white/20">
-                  <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-100" />
-                </div>
-                <div>
-                  <div className="text-lg sm:text-2xl font-bold text-white">24/7</div>
-                  <div className="text-xs sm:text-sm text-blue-200">Dedicated Support</div>
-                </div>
-              </div>
-            </div>
-
-            {/* CTA */}
-            <div className="mt-8 sm:mt-12 lg:mt-16 flex flex-col sm:flex-row justify-center gap-4 sm:gap-6 px-4 sm:px-0">
-              <a
-                href="/register"
-                className="px-6 sm:px-8 lg:px-10 py-3 sm:py-4 rounded-xl bg-white text-blue-600 font-semibold text-base sm:text-lg
-                          hover:bg-gray-100 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
-              >
-                Create Account
-              </a>
-
-              <a
-                href="/login"
-                className="px-6 sm:px-8 lg:px-10 py-3 sm:py-4 rounded-xl border border-white/40 text-white font-semibold text-base sm:text-lg
-                          hover:border-white/70 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1"
-              >
-                Sign In
-              </a>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    );
+  // No published slides (or the slider API is unavailable): show the default hero.
+  if (error || slides.length === 0) {
+    return <>{fallback}</>;
   }
 
   const currentSlide = slides[currentIndex];
@@ -200,7 +115,7 @@ export default function ImageSlider({
   };
 
   return (
-    <div className={`relative w-full h-full overflow-hidden ${className}`}>
+    <div className={`relative overflow-hidden ${className}`}>
       {/* Main slide image */}
       <div className="relative w-full h-full bg-black">
         {isValidImageUrl(currentSlide.imageUrl) ? (
@@ -208,7 +123,7 @@ export default function ImageSlider({
             src={currentSlide.imageUrl}
             alt={currentSlide.title}
             fill
-            className="object-cover"
+            className="object-cover h-auto!"
             sizes="100vw"
             priority={currentIndex === 0}
             onError={(e) => {
@@ -218,8 +133,7 @@ export default function ImageSlider({
             unoptimized={currentSlide.imageUrl.startsWith('data:')}
             style={{
               objectPosition: 'center',
-              padding: '0',
-              height: 'auto'
+              padding: '0'
             }}
           />
         ) : (

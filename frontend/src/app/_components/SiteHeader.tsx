@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ShoppingCart, Menu, X } from "lucide-react";
 import { useAppSelector } from "@/store/hooks";
@@ -19,19 +20,27 @@ export default function SiteHeader() {
     { href: "/contact", label: "Contact" },
   ];
 
+  // Most specific match wins, so /about/success-stories doesn't also highlight About.
+  const pathname = usePathname();
+  const activeHref = navigationItems
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname?.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+
   return (
     <header className="sticky top-0 z-50 bg-white backdrop-blur border-b border-gray-200 shadow-sm">
       <div className="mx-auto max-w-7xl">
         <div className="flex items-center justify-between px-4 lg:px-6 h-16">
           {/* Logo */}
           <Link className="items-left gap-3 group" href="/">
-            <div className="relative text-left h-16 w-[125px] sm:w-[125px]">
+            <div className="relative h-14 w-[165px]">
               <Image
                  src="/brand/logo.png"
                 alt="Sambhariya Marketing"
                 fill
                 priority
-                className="object-contain"
+                sizes="165px"
+                className="object-cover"
               />
             </div>
           </Link>
@@ -41,7 +50,12 @@ export default function SiteHeader() {
             {navigationItems.map((item) => (
               <Link
                 key={item.href}
-                className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-sky-600 hover:bg-gray-50 rounded-md transition-colors"
+                aria-current={item.href === activeHref ? "page" : undefined}
+                className={`relative whitespace-nowrap px-3 xl:px-4 py-2 text-sm font-semibold rounded-md transition-colors ${
+                  item.href === activeHref
+                    ? "text-sky-700 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-emerald-600 xl:after:inset-x-4"
+                    : "text-[#071c4d] hover:text-sky-600 hover:bg-sky-50"
+                }`}
                 href={item.href}
               >
                 {item.label}
@@ -57,7 +71,7 @@ export default function SiteHeader() {
               href="/cart"
               title="Shopping Cart"
             >
-              <ShoppingCart className="w-5 h-5 text-gray-700" />
+              <ShoppingCart className="w-5 h-5 text-[#071c4d]" />
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center rounded-full bg-sky-600 text-white text-xs font-bold">
                   {cartCount}
@@ -67,7 +81,7 @@ export default function SiteHeader() {
 
             <Link
               prefetch={false}
-              className="inline-flex items-center justify-center px-4 py-2 rounded-md text-white text-sm font-semibold shadow-sm bg-gradient-to-r from-emerald-600 to-sky-600 hover:brightness-95 transition"
+              className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm bg-emerald-600 hover:bg-emerald-700 transition-colors"
               href="/dashboard"
             >
               Dashboard
@@ -84,7 +98,7 @@ export default function SiteHeader() {
               href="/cart"
               title="Shopping Cart"
             >
-              <ShoppingCart className="w-5 h-5 text-gray-700" />
+              <ShoppingCart className="w-5 h-5 text-[#071c4d]" />
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center rounded-full bg-sky-600 text-white text-xs font-bold">
                   {cartCount}
@@ -115,7 +129,10 @@ export default function SiteHeader() {
             {navigationItems.map((item) => (
               <Link
                 key={item.href}
-                className="block px-4 py-3 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                aria-current={item.href === activeHref ? "page" : undefined}
+                className={`block px-4 py-3 rounded-md text-sm font-semibold transition-colors ${
+                  item.href === activeHref ? "bg-sky-50 text-sky-700" : "text-[#071c4d] hover:bg-gray-100"
+                }`}
                 href={item.href}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
@@ -129,7 +146,7 @@ export default function SiteHeader() {
 
               <Link
                 prefetch={false}
-                className="flex items-center justify-center px-4 py-3 rounded-md text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 to-sky-600 hover:brightness-95 transition-colors"
+                className="flex items-center justify-center px-4 py-3 rounded-md text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
                 href="/dashboard"
                 onClick={() => setIsMobileMenuOpen(false)}
               >

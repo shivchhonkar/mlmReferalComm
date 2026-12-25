@@ -377,7 +377,7 @@ export default function ProfileSection() {
                   onClick={closeMenu}
                 >
                   <UserCircle className={`w-4 h-4 ${BRAND_TEXT}`} />
-                  Sign Up
+                  Register
                 </Link>
 
                 <div className="mt-2 px-4 pb-4">

@@ -1,18 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import {
-  Rocket,
-  IndianRupee,
-  TrendingUp,
-  Network,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
 import ImageSlider from "@/app/_components/ImageSlider";
+import LandingBanner from "@/app/_components/LandingBanner";
 import LandingContentSections from "@/app/_components/LandingContentSections";
 import LandingHero from "@/app/_components/LandingHero";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 
 export default function Home() {
@@ -33,26 +24,18 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="h-1 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-      {/* Hero Section with Slider */}
-      <section className="relative h-[50vh] sm:h-[65vh] md:h-[72vh] max-h-[600px] sm:max-h-[900px]">
-        <ImageSlider
-          key={sliderUpdate}
-          className="w-full h-full"
-          autoPlay={true}
-          interval={5000}
-          showControls={true}
-          showIndicators={true}
-          externalUpdate={sliderUpdate}
-        />
-         {/* <Image
-          src="/brand/banner2.jpg"
-          alt="Hero Image"
-          fill
-          className="object-cover h-full w-full"
-          /> */}
-      </section>
+    <div className="min-h-screen bg-sky-50/60">
+      {/* Admin-managed slider; falls back to the default hero when no slides are published */}
+      <ImageSlider
+        key={sliderUpdate}
+        className="w-full h-[50vh] sm:h-[65vh] md:h-[72vh] max-h-[600px] sm:max-h-[900px]"
+        autoPlay={true}
+        interval={5000}
+        showControls={true}
+        showIndicators={true}
+        externalUpdate={sliderUpdate}
+        fallback={<LandingBanner />}
+      />
 
       {/* Hero Content Section */}
       <LandingHero />

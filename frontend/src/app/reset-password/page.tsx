@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch, readApiBody } from "@/lib/apiClient";
-import { ArrowLeft, KeyRound, LockKeyhole, Mail } from "lucide-react";
+import { KeyRound, LockKeyhole, Mail } from "lucide-react";
 import { showSuccessToast, showErrorToast } from "@/lib/toast";
-
-const brandGradient = "linear-gradient(90deg, #22C55E 0%, #0EA5E9 100%)";
+import { AuthError, AuthField, AuthShell, SubmitButton, authLinkClass } from "@/components/auth/AuthShell";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -17,6 +16,7 @@ function ResetPasswordForm() {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -26,29 +26,36 @@ function ResetPasswordForm() {
     }
   }, [searchParams]);
 
+  // Toasts disappear, so keep the message on the page too.
+  function fail(message: string) {
+    setError(message);
+    showErrorToast(message);
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     setLoading(true);
 
     try {
       // Validation
       if (!email.trim()) {
-        showErrorToast("Please enter your email address");
+        fail("Please enter your email address");
         return;
       }
 
       if (!otp.trim() || otp.length !== 6) {
-        showErrorToast("Please enter the 6-digit OTP sent to your email");
+        fail("Please enter the 6-digit OTP sent to your email");
         return;
       }
 
       if (newPassword.length < 8) {
-        showErrorToast("Password must be at least 8 characters long");
+        fail("Password must be at least 8 characters long");
         return;
       }
 
       if (newPassword !== confirmPassword) {
-        showErrorToast("Passwords do not match");
+        fail("Passwords do not match");
         return;
       }
 
@@ -67,7 +74,7 @@ function ResetPasswordForm() {
 
       if (!res.ok) {
         const errorMsg = data?.error || data?.message || body.text || "Failed to reset password. Please try again.";
-        showErrorToast(errorMsg);
+        fail(errorMsg);
         return;
       }
 
@@ -79,171 +86,87 @@ function ResetPasswordForm() {
       }, 2000);
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : String(err);
-      showErrorToast(errorMsg);
+      fail(errorMsg);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-[var(--gray-50)]">
-      {/* Header */}
-      <div className="border-b border-[var(--gray-200)] bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between">
-          <Link
-            prefetch={false}
-            href="/forgot-password"
-            className="inline-flex items-center gap-2 text-sm font-bold text-[var(--gray-700)] hover:text-[var(--gray-900)] transition"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </Link>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
-        <div className="mx-auto w-full max-w-md animate-slide-up">
-          <div className="overflow-hidden rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm">
-            {/* Brand strip */}
-            <div className="h-1 w-full" style={{ background: brandGradient }} />
-
-            <div className="p-6 sm:p-8">
-              {/* Header */}
-              <div className="text-center space-y-3">
-                <div
-                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-sm"
-                  style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-                >
-                  <KeyRound className="h-7 w-7" />
-                </div>
-
-                <h1 className="text-2xl  text-[var(--gray-900)]">
-                  Reset Password
-                </h1>
-                <p className="text-sm text-[var(--gray-700)]">
-                  Enter the OTP sent to your email and create a new password.
-                </p>
-              </div>
-
-              {/* Form */}
-              <form onSubmit={onSubmit} className="mt-6 space-y-5">
-                {/* Email */}
-                <div>
-                  <label htmlFor="email" className="block text-sm font-bold text-[var(--gray-800)]">
-                    Email Address
-                  </label>
-                  <div className="relative mt-2">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gray-500)]" />
-                    <input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] !pl-12 pr-4 py-3 text-sm text-[var(--gray-900)] placeholder:text-[var(--gray-500)] focus:outline-none focus:bg-white focus:border-[var(--primary)] transition"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* OTP */}
-                <div>
-                  <label htmlFor="otp" className="block text-sm font-bold text-[var(--gray-800)]">
-                    OTP Code
-                  </label>
-                  <div className="relative mt-2">
-                    <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gray-500)]" />
-                    <input
-                      id="otp"
-                      type="text"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="Enter 6-digit OTP"
-                      maxLength={6}
-                      className="w-full rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] !pl-12 pr-4 py-3 text-sm text-[var(--gray-900)] placeholder:text-[var(--gray-500)] focus:outline-none focus:bg-white focus:border-[var(--primary)] transition tracking-widest font-mono"
-                      required
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-[var(--gray-500)]">
-                    Check your email for the 6-digit OTP code
-                  </p>
-                </div>
-
-                {/* New Password */}
-                <div>
-                  <label htmlFor="newPassword" className="block text-sm font-bold text-[var(--gray-800)]">
-                    New Password
-                  </label>
-                  <div className="relative mt-2">
-                    <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gray-500)]" />
-                    <input
-                      id="newPassword"
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Enter new password"
-                      className="w-full rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] !pl-12 pr-4 py-3 text-sm text-[var(--gray-900)] placeholder:text-[var(--gray-500)] focus:outline-none focus:bg-white focus:border-[var(--primary)] transition"
-                      required
-                      minLength={8}
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-[var(--gray-500)]">
-                    Must be at least 8 characters
-                  </p>
-                </div>
-
-                {/* Confirm Password */}
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-bold text-[var(--gray-800)]">
-                    Confirm New Password
-                  </label>
-                  <div className="relative mt-2">
-                    <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gray-500)]" />
-                    <input
-                      id="confirmPassword"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Confirm new password"
-                      className="w-full rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] !pl-12 pr-4 py-3 text-sm text-[var(--gray-900)] placeholder:text-[var(--gray-500)] focus:outline-none focus:bg-white focus:border-[var(--primary)] transition"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Submit */}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-xl  text-white shadow-sm py-3 text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{
-                    background: loading ? "var(--gray-400)" : brandGradient,
-                  }}
-                >
-                  {loading ? "Resetting Password..." : "Reset Password"}
-                </button>
-              </form>
-
-              {/* Footer */}
-              <div className="mt-6 text-center space-y-2">
-                <p className="text-sm text-[var(--gray-700)]">
-                  Didn't receive OTP?{" "}
-                  <Link prefetch={false} href="/forgot-password" className=" text-[var(--primary)] hover:underline">
-                    Resend
-                  </Link>
-                </p>
-                <p className="text-sm text-[var(--gray-700)]">
-                  Remember your password?{" "}
-                  <Link prefetch={false} href="/login" className=" text-[var(--primary)] hover:underline">
-                    Sign in
-                  </Link>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthShell
+      Icon={KeyRound}
+      title="Reset Password"
+      description="Enter the OTP sent to your email and create a new password."
+      back={{ label: "Back", href: "/forgot-password" }}
+      footer={
+        <>
+          <p>
+            Didn&apos;t receive OTP?{" "}
+            <Link prefetch={false} href="/forgot-password" className={authLinkClass}>
+              Resend
+            </Link>
+          </p>
+          <p>
+            Remember your password?{" "}
+            <Link prefetch={false} href="/login" className={authLinkClass}>
+              Sign in
+            </Link>
+          </p>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-5">
+        <AuthField
+          id="email"
+          label="Email Address"
+          Icon={Mail}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          placeholder="you@example.com"
+          required
+        />
+        <AuthField
+          id="otp"
+          label="OTP Code"
+          Icon={KeyRound}
+          value={otp}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="Enter 6-digit OTP"
+          hint="Check your email for the 6-digit OTP code"
+          required
+        />
+        <AuthField
+          id="newPassword"
+          label="New Password"
+          Icon={LockKeyhole}
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          autoComplete="new-password"
+          placeholder="Enter new password"
+          hint="Must be at least 8 characters"
+          minLength={8}
+          required
+        />
+        <AuthField
+          id="confirmPassword"
+          label="Confirm New Password"
+          Icon={LockKeyhole}
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          autoComplete="new-password"
+          placeholder="Confirm new password"
+          required
+        />
+        <AuthError message={error} />
+        <SubmitButton loading={loading} loadingLabel="Resetting Password...">Reset Password</SubmitButton>
+      </form>
+    </AuthShell>
   );
 }
 

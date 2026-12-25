@@ -1,102 +1,76 @@
 import Link from "next/link";
-import { ArrowLeft, BarChart3, Lock, Infinity, Target } from "lucide-react";
+import { ArrowRight, BarChart3, Infinity as InfinityIcon, Lock, Target } from "lucide-react";
+import { CtaBanner, IconBadge, PageHero, SectionHeading, buttonClass, cardClass } from "@/app/_components/PageSections";
+
+const pillars = [
+  { Icon: InfinityIcon, title: "Unlimited Depth", desc: "Network growth without arbitrary limits" },
+  { Icon: BarChart3, title: "Real-Time Updates", desc: "Admin changes reflect instantly" },
+  { Icon: Lock, title: "Secure & Fair", desc: "Trustworthy, transparent distribution, with security and fairness at the core" },
+];
 
 export default function VisionPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="h-1 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          href="/about"
-          prefetch={false}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to About
+    <div className="min-h-screen bg-sky-50/60">
+      <PageHero
+        title="Our"
+        highlight="Vision"
+        description="Transparent, scalable referral growth — with BV-based income that stays consistent and predictable."
+        crumbs={[{ label: "About", href: "/about" }, { label: "Vision" }]}
+      >
+        <Link prefetch={false} href="/services" className={buttonClass("primary")}>
+          Explore Services <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
+        <Link prefetch={false} href="/about/story" className={buttonClass("outline")}>
+          Read Our Story
+        </Link>
+      </PageHero>
 
-        <div className="mt-6 flex flex-col sm:flex-row sm:items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
-            <Target className="h-7 w-7" />
+      <div className="mx-auto max-w-7xl space-y-14 px-4 py-14 sm:px-6 lg:px-8">
+        <section className={`mx-auto max-w-4xl overflow-hidden ${cardClass}`}>
+          <div className="flex items-center gap-4 bg-[#062a6b] px-6 py-5 sm:px-10">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
+              <Target className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="text-xl! font-semibold! text-white!">What we are building</h2>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Our Vision
-            </h1>
-            <p className="mt-2 text-slate-600 max-w-3xl">
-              Transparent, scalable referral growth — with BV-based income that stays consistent and predictable.
+          <div className="space-y-5 p-6 text-base leading-relaxed text-[#1c2f5c] sm:p-10">
+            <p className="border-l-4 border-emerald-600 pl-4 text-lg font-semibold text-[#071c4d] sm:text-xl">
+              Our vision is a transparent and scalable platform where income calculation is clear, BV-based, and
+              consistent across unlimited depth.
+            </p>
+            <p>
+              Admin controls service pricing and BV values, and all pages and calculations reflect those updates
+              consistently. This ensures fairness and predictability for every network member.
+            </p>
+            <p>
+              We envision a future where referral marketing is synonymous with trust, transparency, and mutual growth—
+              where every participant can see exactly how their efforts contribute to their income and the success of
+              their network.
             </p>
           </div>
-        </div>
+        </section>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[
-            { label: "Unlimited Depth", value: "Network growth without arbitrary limits" },
-            { label: "Real-time Updates", value: "Admin changes reflect instantly" },
-            { label: "Secure & Fair", value: "Trustworthy, transparent distribution" },
-          ].map((i) => (
-            <div
-              key={i.label}
-              className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
-            >
-              <div className="text-sm font-semibold text-slate-900">{i.label}</div>
-              <div className="mt-1 text-xs text-slate-600">{i.value}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-8 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <div className="h-1 w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600" />
-          <div className="p-6 sm:p-10 space-y-10">
-            <div className="space-y-6 text-slate-700 leading-relaxed">
-              <p className="text-lg font-semibold text-emerald-700">
-                Our vision is a transparent and scalable platform where income calculation is clear, BV-based,
-                and consistent across unlimited depth.
-              </p>
-              <p>
-                Admin controls service pricing and BV values, and all pages and calculations reflect those
-                updates consistently. This ensures fairness and predictability for every network member.
-              </p>
-              <p>
-                We envision a future where referral marketing is synonymous with trust, transparency, and mutual growth—
-                where every participant can see exactly how their efforts contribute to their income and the success of their network.
-              </p>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              {[
-                { Icon: Infinity, title: "Unlimited Depth", desc: "No arbitrary limits on network growth" },
-                { Icon: BarChart3, title: "Real-Time Updates", desc: "Instant reflection of all changes" },
-                { Icon: Lock, title: "Secure & Fair", desc: "Built with security and fairness at core" },
-              ].map(({ Icon, title, desc }) => (
-                <div key={title} className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-white">
-                    <Icon className="h-7 w-7 text-emerald-600" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{desc}</p>
+        <section>
+          <SectionHeading>What guides us</SectionHeading>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {pillars.map(({ Icon, title, desc }, i) => (
+              <div key={title} className={`flex items-start gap-4 p-6 ${cardClass}`}>
+                <IconBadge Icon={Icon} color={i % 2 ? "emerald" : "sky"} />
+                <div>
+                  <h3 className="text-lg! font-semibold! text-[#071c4d]!">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#1c2f5c]">{desc}</p>
                 </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">Want to see BV in action?</h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  Browse services and understand how purchases generate BV and growth.
-                </p>
               </div>
-              <Link
-                href="/services"
-                prefetch={false}
-                className="inline-flex items-center justify-center h-12 rounded-xl px-6 text-sm font-semibold text-white shadow-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 transition"
-              >
-                Explore Services
-              </Link>
-            </div>
+            ))}
           </div>
-        </div>
+        </section>
+
+        <CtaBanner
+          title="Want to see BV in action?"
+          description="Browse services and understand how purchases generate BV and growth."
+          primary={{ label: "Explore Services", href: "/services" }}
+          secondary={{ label: "Success Stories", href: "/about/success-stories" }}
+        />
       </div>
     </div>
   );

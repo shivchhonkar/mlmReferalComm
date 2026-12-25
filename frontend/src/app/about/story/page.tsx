@@ -1,143 +1,101 @@
-import { Gem, Sprout, BookOpen, ArrowLeft, ShieldCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, BookOpen, Eye, Gem, ShieldCheck, Sprout, TrendingUp } from "lucide-react";
+import { CtaBanner, IconBadge, PageHero, SectionHeading, buttonClass, cardClass } from "@/app/_components/PageSections";
 
-const brandGradient = "linear-gradient(90deg, #22C55E 0%, #0EA5E9 100%)";
+const pillars = [
+  { Icon: ShieldCheck, title: "Trust", desc: "Clear, verifiable income entries" },
+  { Icon: TrendingUp, title: "Growth", desc: "BV compounding via repurchases" },
+  { Icon: Gem, title: "Value", desc: "Fair, level-wise distribution" },
+];
+
+const values = [
+  {
+    Icon: Sprout,
+    title: "Community first",
+    desc: "We empower every member to grow through collaboration and a clear earning structure.",
+  },
+  {
+    Icon: Eye,
+    title: "Transparency",
+    desc: "Every BV distribution and income calculation is designed to be clear and verifiable.",
+  },
+];
 
 export default function OurStoryPage() {
   return (
-    <div className="min-h-screen bg-[var(--gray-50)]">
-      {/* Header */}
-      <div className="border-b border-[var(--gray-200)] bg-white">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8">
-          <Link
-            href="/about"
-            prefetch={false}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[var(--gray-700)] hover:text-[var(--gray-900)]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to About
-          </Link>
+    <div className="min-h-screen bg-sky-50/60">
+      <PageHero
+        title="Our"
+        highlight="Story"
+        description="Sambhariya Marketing is built around one idea: make referral rewards transparent and predictable through BV."
+        crumbs={[{ label: "About", href: "/about" }, { label: "Our Story" }]}
+        aside={
+          <ul className="space-y-3">
+            {pillars.map(({ Icon, title, desc }, i) => (
+              <li key={title} className={`flex items-center gap-4 p-4 ${cardClass}`}>
+                <IconBadge Icon={Icon} color={i % 2 ? "emerald" : "sky"} />
+                <div>
+                  <div className="font-semibold text-[#071c4d]">{title}</div>
+                  <div className="text-sm text-[#1c2f5c]">{desc}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        }
+      >
+        <Link prefetch={false} href="/services" className={buttonClass("primary")}>
+          View Services <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+        <Link prefetch={false} href="/about/vision" className={buttonClass("outline")}>
+          Read Our Vision
+        </Link>
+      </PageHero>
 
-          <div className="mt-5 flex items-start gap-4">
-            <div
-              className="h-14 w-14 rounded-2xl flex items-center justify-center text-white shadow-sm"
-              style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-            >
-              <BookOpen className="h-7 w-7" />
-            </div>
-
-            <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl  text-[var(--gray-900)] tracking-tight">
-                Our Story
-              </h1>
-              <p className="text-sm text-[var(--gray-700)] max-w-3xl">
-                Sambhariya Marketing is built around one idea: make referral rewards transparent and predictable through BV.
-              </p>
-            </div>
+      <div className="mx-auto max-w-7xl space-y-14 px-4 py-14 sm:px-6 lg:px-8">
+        <section className={`mx-auto max-w-4xl overflow-hidden ${cardClass}`}>
+          <div className="flex items-center gap-4 bg-[#062a6b] px-6 py-5 sm:px-10">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="text-xl! font-semibold! text-white!">How it works</h2>
           </div>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        <div className="rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm overflow-hidden">
-          <div className="h-1 w-full" style={{ background: brandGradient }} />
-          <div className="p-6 sm:p-8 space-y-5">
-            <p className="text-[var(--gray-800)] leading-relaxed">
-              <span className="" style={{ color: "#0EA5E9" }}>
-                Sambhariya Marketing 
-              </span>{" "}
-              is built around a simple yet powerful idea: reward community growth using{" "}
-              <span className=" text-[var(--gray-900)]">Business Volume (BV)</span> so every purchase can
-              contribute to structured, level-wise income.
+          <div className="space-y-5 p-6 text-base leading-relaxed text-[#1c2f5c] sm:p-10">
+            <p className="border-l-4 border-emerald-600 pl-4 text-lg font-semibold text-[#071c4d] sm:text-xl">
+              Sambhariya Marketing is built around a simple yet powerful idea: reward community growth using Business
+              Volume (BV) so every purchase can contribute to structured, level-wise income.
             </p>
-
-            <p className="text-[var(--gray-700)] leading-relaxed">
+            <p>
               Anyone can join, purchase services, and build a network while the system automatically tracks BV and
               distributes income along the upline.
             </p>
-
-            <p className="text-[var(--gray-700)] leading-relaxed">
+            <p>
               Our goal is to create a sustainable referral ecosystem where trust comes from clarity: users should be
               able to understand how income is calculated and where it is distributed.
             </p>
+          </div>
+        </section>
 
-            <div className="grid gap-4 sm:grid-cols-3 pt-2">
-              {[
-                { icon: ShieldCheck, title: "Trust", desc: "Clear, verifiable income entries" },
-                { icon: TrendingUp, title: "Growth", desc: "BV compounding via repurchases" },
-                { icon: Gem, title: "Value", desc: "Fair, level-wise distribution" },
-              ].map((b) => (
-                <div
-                  key={b.title}
-                  className="rounded-2xl border border-[var(--gray-200)] bg-[var(--gray-50)] p-5"
-                >
-                  <b.icon className="h-5 w-5 text-[var(--primary)]" />
-                  <div className="mt-3 text-sm  text-[var(--gray-900)]">{b.title}</div>
-                  <div className="mt-1 text-xs text-[var(--gray-600)]">{b.desc}</div>
+        <section>
+          <SectionHeading>What we stand for</SectionHeading>
+          <div className="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
+            {values.map(({ Icon, title, desc }, i) => (
+              <div key={title} className={`flex items-start gap-4 p-6 ${cardClass}`}>
+                <IconBadge Icon={Icon} color={i % 2 ? "sky" : "emerald"} />
+                <div>
+                  <h3 className="text-lg! font-semibold! text-[#071c4d]!">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#1c2f5c]">{desc}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Values */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm p-6 sm:p-7 hover:shadow-md transition">
-            <div className="flex items-start gap-4">
-              <div
-                className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-sm"
-                style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-              >
-                <Sprout className="h-6 w-6" />
               </div>
-
-              <div>
-                <h3 className="text-lg  text-[var(--gray-900)]">Community first</h3>
-                <p className="mt-1 text-sm text-[var(--gray-700)]">
-                  We empower every member to grow through collaboration and a clear earning structure.
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
+        </section>
 
-          <div className="rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm p-6 sm:p-7 hover:shadow-md transition">
-            <div className="flex items-start gap-4">
-              <div
-                className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-sm"
-                style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-              >
-                <Gem className="h-6 w-6" />
-              </div>
-
-              <div>
-                <h3 className="text-lg  text-[var(--gray-900)]">Transparency</h3>
-                <p className="mt-1 text-sm text-[var(--gray-700)]">
-                  Every BV distribution and income calculation is designed to be clear and verifiable.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CTA */}
-        <div className="rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm overflow-hidden">
-          <div className="p-6 sm:p-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h3 className="text-xl  text-[var(--gray-900)]">Want to explore services?</h3>
-              <p className="mt-1 text-sm text-[var(--gray-700)]">Browse our services and start generating BV.</p>
-            </div>
-
-            <Link
-              href="/services"
-              prefetch={false}
-              className="inline-flex items-center justify-center h-12 rounded-xl px-6 text-sm  text-white shadow-sm transition hover:shadow-md"
-              style={{ background: brandGradient }}
-            >
-              View Services
-            </Link>
-          </div>
-        </div>
+        <CtaBanner
+          title="Want to explore services?"
+          description="Browse our services and start generating BV."
+          primary={{ label: "View Services", href: "/services" }}
+          secondary={{ label: "Success Stories", href: "/about/success-stories" }}
+        />
       </div>
     </div>
   );

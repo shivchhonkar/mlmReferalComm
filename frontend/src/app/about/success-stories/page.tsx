@@ -1,7 +1,5 @@
-import Link from "next/link";
-import { User, Star, ArrowLeft } from "lucide-react";
-
-const brandGradient = "linear-gradient(90deg, #22C55E 0%, #0EA5E9 100%)";
+import { IndianRupee, Quote, Users } from "lucide-react";
+import { CtaBanner, PageHero, cardClass } from "@/app/_components/PageSections";
 
 type Story = {
   name: string;
@@ -9,7 +7,6 @@ type Story = {
   quote: string;
   earned: string;
   referrals: string;
-  accent?: "blue" | "green" | "orange";
 };
 
 const stories: Story[] = [
@@ -18,151 +15,98 @@ const stories: Story[] = [
     roleLine: "Top Network Leader • Level 7",
     quote:
       "With consistent mentoring and transparent BV tracking, I scaled my downline faster than expected and built predictable monthly income.",
-    earned: "₹1,50,000 earned",
-    referrals: "180+ referrals",
-    accent: "blue",
+    earned: "₹1,50,000",
+    referrals: "180+",
   },
   {
     name: "Chaitanya",
     roleLine: "Growth Champion • Level 6",
     quote:
       "The platform made it easy to focus on team growth. Real-time reports helped me make better decisions and improve conversions.",
-    earned: "₹1,20,000 earned",
-    referrals: "140+ referrals",
-    accent: "blue",
+    earned: "₹1,20,000",
+    referrals: "140+",
   },
   {
     name: "Radhika",
     roleLine: "Community Builder • Level 5",
     quote:
       "I started part-time and still saw strong results. Clear income logs and downline insights gave me full confidence in the process.",
-    earned: "₹95,000 earned",
-    referrals: "110+ referrals",
-    accent: "green",
+    earned: "₹95,000",
+    referrals: "110+",
   },
   {
     name: "Shivam Sharma",
     roleLine: "Rising Performer • Level 5",
     quote:
       "The referral structure is simple and scalable. Once my team became active, my monthly earnings started growing steadily.",
-    earned: "₹90,000 earned",
-    referrals: "105+ referrals",
-    accent: "orange",
+    earned: "₹90,000",
+    referrals: "105+",
   },
 ];
 
-function accentBg(accent?: Story["accent"]) {
-  if (accent === "green") return "bg-emerald-50 border-emerald-200 text-emerald-900";
-  if (accent === "orange") return "bg-orange-50 border-orange-200 text-orange-900";
-  return "bg-[var(--gray-50)] border-[var(--gray-200)] text-[var(--gray-900)]";
-}
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .join("");
 
 export default function SuccessStoriesPage() {
   return (
-    <div className="min-h-screen bg-[var(--gray-50)]">
-      {/* Header */}
-      <div className="border-b border-[var(--gray-200)] bg-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-          <Link
-            href="/about"
-            prefetch={false}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[var(--gray-700)] hover:text-[var(--gray-900)]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to About
-          </Link>
+    <div className="min-h-screen bg-sky-50/60">
+      <PageHero
+        title="Success"
+        highlight="Stories"
+        description="Inspiring journeys from our community members—focused on clarity, trust, and sustainable growth."
+        crumbs={[{ label: "About", href: "/about" }, { label: "Success Stories" }]}
+      />
 
-          <div className="mt-5 flex items-start gap-4">
-            {/* <div
-              className="h-14 w-14 rounded-2xl flex items-center justify-center text-white shadow-sm"
-              style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-            >
-              <Star className="h-7 w-7" />
-            </div> */}
-
-            <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl  text-[var(--gray-900)] tracking-tight">
-                Success Stories
-              </h1>
-              <p className="text-sm text-[var(--gray-700)] max-w-2xl">
-                Inspiring journeys from our community members—focused on clarity, trust, and sustainable growth.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Grid */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
+      <div className="mx-auto max-w-7xl space-y-14 px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-2">
-          {stories.map((s) => (
-            <div
-              key={s.name}
-              className="rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm overflow-hidden hover:shadow-md transition"
-            >
-              <div className="h-1 w-full" style={{ background: brandGradient }} />
-              <div className="p-6 sm:p-7 space-y-4">
-                <div className="flex items-start gap-4">
-                  <div
-                    className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-sm"
-                    style={{ background: "linear-gradient(135deg, #22C55E 0%, #0EA5E9 100%)" }}
-                  >
-                    <User className="h-6 w-6" />
-                  </div>
+          {stories.map((s, i) => (
+            <figure key={s.name} className={`relative flex flex-col p-6 transition hover:shadow-md sm:p-8 ${cardClass}`}>
+              <Quote className="absolute right-6 top-6 h-10 w-10 text-sky-100" aria-hidden="true" />
 
-                  <div className="min-w-0">
-                    <h3 className="text-lg  text-[var(--gray-900)]">{s.name}</h3>
-                    <p className="text-sm text-[var(--gray-600)]">{s.roleLine}</p>
-                  </div>
+              <figcaption className="flex items-center gap-4 pr-12">
+                <span
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white ${
+                    i % 2 ? "bg-emerald-600" : "bg-sky-600"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {initials(s.name)}
+                </span>
+                <span>
+                  <span className="block text-lg font-bold text-[#071c4d]">{s.name}</span>
+                  <span className="block text-sm text-[#1c2f5c]">{s.roleLine}</span>
+                </span>
+              </figcaption>
+
+              <blockquote className="mb-6 mt-5 leading-relaxed text-[#1c2f5c]">“{s.quote}”</blockquote>
+
+              <dl className="mt-auto grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-emerald-50 p-4">
+                  <dt className="flex items-center gap-1.5 text-xs text-[#1c2f5c]">
+                    <IndianRupee className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Earned
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold text-[#071c4d] sm:text-xl">{s.earned}</dd>
                 </div>
-
-                <p className="text-sm text-[var(--gray-700)] leading-relaxed">
-                  “{s.quote}”
-                </p>
-
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <div className={`rounded-xl border px-3 py-1 text-xs  ${accentBg(s.accent)}`}>
-                    {s.earned}
-                  </div>
-                  <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] px-3 py-1 text-xs  text-[var(--gray-900)]">
-                    {s.referrals}
-                  </div>
+                <div className="rounded-xl bg-sky-50 p-4">
+                  <dt className="flex items-center gap-1.5 text-xs text-[#1c2f5c]">
+                    <Users className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" /> Referrals
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold text-[#071c4d] sm:text-xl">{s.referrals}</dd>
                 </div>
-              </div>
-            </div>
+              </dl>
+            </figure>
           ))}
         </div>
 
-        {/* CTA */}
-        <div className="mt-10 rounded-2xl border border-[var(--gray-200)] bg-white shadow-sm overflow-hidden">
-          <div className="p-6 sm:p-8 text-center">
-            <h2 className="text-2xl sm:text-3xl  text-[var(--gray-900)]">
-              Ready to write your success story?
-            </h2>
-            <p className="mt-2 text-sm text-[var(--gray-700)]">
-              Join members building networks and earning through a clear BV model.
-            </p>
-
-            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-              <Link
-                href="/register"
-                prefetch={false}
-                className="inline-flex items-center justify-center h-12 rounded-xl px-7 text-sm  text-white shadow-sm transition hover:shadow-md"
-                style={{ background: brandGradient }}
-              >
-                Get Started
-              </Link>
-
-              <Link
-                href="/services"
-                prefetch={false}
-                className="inline-flex items-center justify-center h-12 rounded-xl px-7 text-sm  border border-[var(--gray-200)] bg-[var(--gray-50)] text-[var(--gray-900)] hover:bg-white transition"
-              >
-                Browse Services
-              </Link>
-            </div>
-          </div>
-        </div>
+        <CtaBanner
+          title="Ready to write your success story?"
+          description="Join members building networks and earning through a clear BV model."
+          primary={{ label: "Get Started", href: "/register" }}
+          secondary={{ label: "Browse Services", href: "/services" }}
+        />
       </div>
     </div>
   );
